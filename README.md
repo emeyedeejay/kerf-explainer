@@ -1,7 +1,7 @@
 # Kerf, explained simply
 
 Laser kerf explained with an interactive animation, using exaggerated sizes so
-that you can see the burn. There is also a video version made with Manim.
+that you can see the burn. <!-- video hidden for now: There is also a video version made with Manim. -->
 
 Kerf here means half the width of the cut, the same figure as LightBurn's
 [Kerf Offset](https://docs.lightburnsoftware.com).
@@ -23,7 +23,7 @@ The video's sizes and kerf are set at the top of kerf.py.
 - docs/index.html: interactive [three.js](https://threejs.org) version. Set the
   kerf and sizes and watch it live; nothing to render. It opens straight from
   disk, but needs an internet connection to load three.js.
-- docs/video.html: the Manim video.
+<!-- video hidden for now: - docs/video.html: the Manim video. -->
 
 ### Link parameters
 

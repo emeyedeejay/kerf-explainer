@@ -12,6 +12,8 @@ Live site: https://emeyedeejay.github.io/kerf-explainer/
 - `docs/video.html`, `docs/kerf.mp4`, `docs/chapters.js`: the video version.
 - `kerf.py`, `build.py`: Manim source for the video (`uv run python build.py`).
   The video is separate: changes to the page do not change it.
+  The video is hidden for now: its links are commented out and `video.html`
+  redirects to the page.
 
 In `docs/index.html`: `FIELDS` holds the sizes, limits and defaults; `CHAPTERS`
 holds each chapter's length, view, drawing and timed lines of text; `SLUGS` and

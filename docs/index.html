@@ -99,7 +99,7 @@
   <p><button id="share">Copy link</button> <button id="defaults">Reset sizes</button> <button id="view">Reset view</button></p>
   <div id="copied" role="status"></div>
   <p>Kerf here is half the width of the burn. Drag the picture to tilt it.</p>
-  <p><a href="video.html">Watch the video version</a></p>
+  <!-- video hidden for now: <p><a href="video.html">Watch the video version</a></p> -->
   <p>By emeyedeejay.</p>
 </aside>
 <main>
@@ -125,7 +125,7 @@
     <p>It is built with these open-source works, with thanks to their authors:</p>
     <ul>
       <li><a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a>, for the 3D view, <a href="https://github.com/mrdoob/three.js/blob/dev/LICENSE" target="_blank" rel="noopener">MIT licence</a>.</li>
-      <li><a href="https://www.manim.community" target="_blank" rel="noopener">Manim</a>, for the video, <a href="https://github.com/ManimCommunity/manim/blob/main/LICENSE" target="_blank" rel="noopener">MIT licence</a>.</li>
+      <!-- video hidden for now: <li><a href="https://www.manim.community" target="_blank" rel="noopener">Manim</a>, for the video, <a href="https://github.com/ManimCommunity/manim/blob/main/LICENSE" target="_blank" rel="noopener">MIT licence</a>.</li> -->
       <li><a href="https://fonts.google.com/specimen/JetBrains+Mono" target="_blank" rel="noopener">JetBrains Mono</a>, for the version labels, <a href="https://openfontlicense.org/" target="_blank" rel="noopener">SIL Open Font License 1.1</a>.</li>
     </ul>
   </details>
@@ -144,7 +144,7 @@ import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 
-const APP_VERSION = "1.0.0 261213-2338";     // also: CHANGES below, CHANGELOG.md, pyproject.toml
+const APP_VERSION = "1.0.0 261213-2340";     // also: CHANGES below, CHANGELOG.md, pyproject.toml
 const WOOD = 0xc99a63, WASTE = 0x7a3b34, BURNT = 0x241a12, BEAM = 0xff4d2e;
 const PATH = "#1f6fd1", DRAWN = "#10263f";
 // colours that sit on the background rather than on the wood, per theme
