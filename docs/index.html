@@ -94,6 +94,7 @@
 <aside>
   <div class="brand"><h1>Kerf explainer <button class="ver" id="verBadge" type="button" title="What's new"></button></h1><button class="themebtn" id="sideTheme" type="button"></button></div>
   <p><strong>The cut always moves into the waste.</strong></p>
+  <p><strong>Note:</strong> The kerf here is highly exaggerated so that the effects can more easily be seen.</p>
   <div id="controls"></div>
   <div id="note" role="status"></div>
   <p><button id="share">Copy link</button> <button id="defaults">Reset sizes</button> <button id="view">Reset view</button></p>
@@ -144,8 +145,8 @@ import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 
-const APP_VERSION = "1.0.0 261213-2340";     // also: CHANGES below, CHANGELOG.md, pyproject.toml
-const WOOD = 0xc99a63, WASTE = 0x7a3b34, BURNT = 0x241a12, BEAM = 0xff4d2e;
+const APP_VERSION = "1.0.0 261213-2350";     // also: CHANGES below, CHANGELOG.md, pyproject.toml
+const WOOD = 0xc99a63, WASTE = 0x8b929b, BURNT = 0x241a12, BEAM = 0xff4d2e;
 const PATH = "#1f6fd1", DRAWN = "#10263f";
 // colours that sit on the background rather than on the wood, per theme
 const SCENE = {
@@ -347,7 +348,7 @@ const textSize = () => Math.max(12, Math.min(20, stage.clientWidth / 48));
 function text(at, words, color = C.ink, opacity = 1) {
   const [x, y] = project(at);
   svg += `<text x="${x}" y="${y}" fill="${color}" opacity="${opacity}" text-anchor="middle"
-    dominant-baseline="middle" font-size="${textSize()}" stroke="${C.halo}" stroke-width="4"
+    dominant-baseline="middle" font-size="${textSize()}" stroke="${C.halo}" stroke-width="4" stroke-linejoin="round"
     paint-order="stroke">${words}</text>`;
 }
 function line(points, color, width = 2, dash = "", opacity = 1) {
@@ -544,23 +545,26 @@ function lineScene(t) {
 
 function wasteScene(t) {
   const move = ease(ramp(t, 2, 4));
-  const w = 70, h = 40, y = 25;
-  for (const [x, sign, name] of [[-100, -1, "Cutting a hole"], [100, 1, "Cutting out a part"]]) {
-    const inner = rect(w, h, x, y), outer = rect(150, 110, x, y);
+  const w = 120, h = 90, y = 40;
+  const wide = K > 0 ? Math.max(K, 9) : 0;    // drawn kerf, exaggerated even more here so it is easy to see
+  for (const [x, sign, name] of [[-110, -1, "Cutting a hole"], [110, 1, "Cutting out a part"]]) {
+    const inner = rect(w, h, x, y), outer = rect(190, 164, x, y);
     solid(outer, sign > 0 ? WASTE : WOOD, { holes: [inner] });
     solid(inner, sign > 0 ? WOOD : WASTE);
+    const path = offset(inner, sign * wide * move);
+    if (wide) solid(offset(path, wide), BURNT, { holes: [offset(path, -wide)], z: T, depth: 0.4 });
     dashed(inner, "#fff");
-    line(closed(offset(inner, sign * K * move)).map(p => [...p, T + 2]), PATH, 4);
-    text([x, sign > 0 ? y : y + 40], "keep");
-    text([x, sign > 0 ? y + 43 : y], "waste");
-    text([x, y - 68], name);
+    line(closed(path).map(p => [...p, T + 2]), PATH, 5);
+    text([x, sign > 0 ? y : y + 68], "Part (keep)");
+    text([x, sign > 0 ? y + 70 : y], "waste");
+    text([x, y - 94], name);
   }
-  const line_y = -80;
-  dimension([-190, line_y, 0], [190, line_y, 0], "");
+  const line_y = -92;
+  dimension([-205, line_y, 0], [205, line_y, 0], "");
   if (t > 4.5) {
     for (const [x, value, meaning, color] of [
-      [-100, `−${mm(K)}`, "in = smaller", C.accent], [0, "0", "your line", C.ink],
-      [100, `+${mm(K)}`, "out = bigger", C.accent]]) {
+      [-110, `−${mm(K)}`, "in = smaller", C.accent], [0, "0", "your line", C.ink],
+      [110, `+${mm(K)}`, "out = bigger", C.accent]]) {
       line([[x, line_y - 7, 0], [x, line_y + 7, 0]], color, 5);
       text([x, line_y + 18, 0], value, color);
       text([x, line_y - 19, 0], meaning);
@@ -605,7 +609,7 @@ const CHAPTERS = [
       [3, "Cut the tab."], [9, "Cut the slot. Here the waste is inside it."],
       [16, `The tab is ${mm(S.tab)} and the slot is ${mm(S.tab)}.`], [21, "Push them together."],
       [23, "A snug fit."]) },
-  { name: "Into the waste", title: () => "The cut always moves into the waste", length: 12, view: () => [430, 250],
+  { name: "Into the waste", title: () => "The cut always moves into the waste", length: 12, view: () => [440, 260],
     draw: wasteScene,
     words: t => say(t, [0, "Find the waste."], [2, "Move the cut into it, by the kerf."],
       [4.5, "Out is bigger (+). In is smaller (−)."]) },
@@ -658,8 +662,8 @@ $("play").onclick = () => {
 };
 $("scrub").oninput = () => { setPlaying(false); time = $("scrub").value / 1000 * CHAPTERS[chapter].length; };
 
-let tilt = 0.38, turn = 0, drag = null;
-$("view").onclick = () => { tilt = 0.38; turn = 0; };
+let tilt = 0, turn = 0, drag = null;        // straight on until you drag it
+$("view").onclick = () => { tilt = 0; turn = 0; };
 stage.onpointerdown = e => { drag = [e.clientX, e.clientY, turn, tilt]; stage.setPointerCapture(e.pointerId); };
 stage.onpointermove = e => {
   if (!drag) return;
