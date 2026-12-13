@@ -32,8 +32,8 @@ Example: `index.html?kerf=5&width=150&height=80&chapter=joints`
 | Parameter | Meaning | Values (default) |
 |---|---|---|
 | kerf | half the burn width, mm | 0 to 15 (2) |
-| width, height | rectangle part, mm | 0 to 300 (50), 0 to 200 (40) |
-| hole | square hole, mm | 0 to 200 (100) |
+| width, height | rectangle part (width is also the circle), mm | 0 to 300 (50), 0 to 200 (40) |
+| hole | square and round hole, mm | 0 to 200 (100) |
 | tab | tab and slot width, mm | 30 to 150 (50) |
 | chapter | where to start | kerf, parts, holes, joints, fix-part, fix-joint, waste |
 | speed | playback speed | 0.5, 1, 2, 4 |
