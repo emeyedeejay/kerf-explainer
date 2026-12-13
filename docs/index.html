@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kerf, explained simply</title>
+<title>Kerf Explainer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <script>
@@ -38,6 +38,7 @@
   h1 { font-size: 20px; margin: 0 0 4px; color: var(--title); }
   .brand { display: flex; gap: 8px; align-items: flex-start; }
   .brand h1 { flex: 1; }
+  #home { color: inherit; text-decoration: none; }
   aside p { margin: 4px 0 14px; color: var(--muted); }
   label { display: block; margin: 12px 0 2px; }
   .pair { display: flex; gap: 8px; align-items: center; }
@@ -49,6 +50,12 @@
   aside .ver { vertical-align: middle; margin-left: 4px; font: 600 10.5px var(--mono); color: var(--cyan); background: var(--tint); border: 1px solid var(--tint-line); border-radius: 999px; padding: 2px 7px; cursor: pointer; letter-spacing: 0; }
   aside button.ver:hover { background: var(--tint-line); }
   aside span.ver { margin-left: 6px; cursor: default; font-variant-numeric: tabular-nums; }
+  aside .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  aside button.pill { font: 600 12.5px var(--mono); color: var(--cyan); background: var(--tint); border: 1px solid var(--tint-line); border-radius: 999px; padding: 7px 14px; }
+  aside button.pill:hover, aside button.pill:focus-visible { background: var(--tint-line); }
+  #legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin: -4px 12px 8px; font-size: 13px; color: var(--muted); }
+  #legend span { display: flex; align-items: center; gap: 6px; }
+  #legend svg { border-radius: 3px; flex: none; }
   .modal { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: var(--scrim); backdrop-filter: blur(2px); }
   .news-box { background: var(--card); color: var(--ink); border-radius: 16px; padding: 18px 22px; width: min(560px, 92vw); max-height: 80vh; overflow-y: auto; box-shadow: 0 24px 70px rgba(6,24,47,.45); }
   .news-box h3 { margin: 0 0 10px; font-size: 15px; }
@@ -65,7 +72,7 @@
   #stage { flex: 1; position: relative; min-height: 0; touch-action: none; cursor: grab; }
   #stage canvas, #stage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   #stage svg { pointer-events: none; }
-  #caption { text-align: center; font-size: clamp(15px, 1.9vw, 23px); line-height: 1.45; margin: 26px 12px 0; }
+  #caption { text-align: center; font-size: clamp(14px, min(1.9vw, 2.4vh), 23px); line-height: 1.35; min-height: 9.45em; margin: 8px 12px 0; }
   #caption div { color: var(--muted); }
   #caption div.now { color: var(--ink); font-weight: 600; }
   #caption div.later { visibility: hidden; }   /* holds its space, so the picture does not jump */
@@ -77,9 +84,15 @@
   aside button { background: var(--btn); color: var(--btn-ink); }
   input[type=range] { accent-color: #1f6fd1; }
   aside input[type=range] { accent-color: #38bdf8; }
+  #zoom { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 4px; z-index: 1; }
+  #zoom button { width: 32px; height: 30px; padding: 0; font-size: 18px; line-height: 1; }
+  #zoom #view { width: auto; padding: 0 10px; margin-right: 4px; font-size: 13px; }
+  #zoom button[aria-pressed=true] { background: linear-gradient(135deg, #38bdf8, #1f6fd1); border-color: transparent; color: #fff; }
   .themebtn { flex: none; display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 12px; padding: 0 8px; height: 30px; }
   #sideTheme { width: 30px; padding: 0; }
   #scrub { flex: 1; min-width: 140px; }
+  #autoLabel { display: flex; gap: 5px; align-items: center; margin: 0; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; border-color: var(--line); }
   a { color: var(--accent); }
   aside a { color: var(--cyan); }
   #themeBtn { position: absolute; top: 8px; right: 8px; z-index: 1; }
@@ -92,14 +105,14 @@
 </head>
 <body>
 <aside>
-  <div class="brand"><h1>Kerf explainer <button class="ver" id="verBadge" type="button" title="What's new"></button></h1><button class="themebtn" id="sideTheme" type="button"></button></div>
+  <div class="brand"><h1><a id="home" href="./" title="Start again">Kerf Explainer</a> <button class="ver" id="verBadge" type="button" title="What's new"></button></h1><button class="themebtn" id="sideTheme" type="button"></button></div>
   <p><strong>The cut always moves into the waste.</strong></p>
   <p><strong>Note:</strong> The kerf here is highly exaggerated so that the effects can more easily be seen.</p>
   <div id="controls"></div>
   <div id="note" role="status"></div>
-  <p><button id="share">Copy link</button> <button id="defaults">Reset sizes</button> <button id="view">Reset view</button></p>
+  <p class="pills"><button id="share" class="pill">Copy link</button><button id="defaults" class="pill">Reset sizes</button></p>
   <div id="copied" role="status"></div>
-  <p>Kerf here is half the width of the burn. Drag the picture to tilt it.</p>
+  <p>Kerf here is half the width of the burn. Click the picture to pause or play. Drag to tilt, right-drag to move, scroll to zoom.</p>
   <!-- video hidden for now: <p><a href="video.html">Watch the video version</a></p> -->
   <p>By emeyedeejay.</p>
 </aside>
@@ -107,20 +120,27 @@
   <button class="themebtn" id="themeBtn" type="button"></button>
   <h2 id="heading"></h2>
   <div id="caption" aria-live="polite"></div>
-  <div id="stage"><svg id="overlay" aria-hidden="true"></svg></div>
+  <div id="stage"><svg id="overlay" aria-hidden="true"></svg>
+    <div id="zoom"><button id="view" type="button" title="Back to the starting view">Reset view</button><button id="pan" type="button" aria-pressed="false" aria-label="Drag moves the picture" title="Drag moves the picture (or right-drag, or Shift-drag)">✥</button><button id="zoomOut" type="button" aria-label="Zoom out" title="Zoom out">−</button><button id="zoomIn" type="button" aria-label="Zoom in" title="Zoom in">+</button></div>
+  </div>
+  <div id="legend" aria-label="Legend"></div>
   <div id="transport">
+    <button id="back" type="button">‹ Back</button>
     <button id="play">Pause</button>
+    <button id="replay" type="button" title="Play this chapter again">↻ Replay</button>
     <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Position in chapter">
     <select id="speed" aria-label="Speed">
       <option value="0.5">0.5×</option><option value="1" selected>1×</option>
       <option value="2">2×</option><option value="4">4×</option>
     </select>
+    <button id="next" type="button">Next ›</button>
+    <label id="autoLabel"><input id="auto" type="checkbox"> Auto-advance</label>
   </div>
   <nav id="chapters" aria-label="Chapters"></nav>
 </main>
 
 <div class="modal" id="news" role="dialog" aria-modal="true" aria-labelledby="newsTitle" hidden><div class="news-box">
-  <h3 id="newsTitle">What's new in Kerf explainer</h3>
+  <h3 id="newsTitle">What's new in Kerf Explainer</h3>
   <details class="credits"><summary>Credits and licences</summary>
     <p>A hobby project by emeyedeejay, released under the <a href="https://github.com/emeyedeejay/kerf-explainer/blob/main/LICENSE" target="_blank" rel="noopener">MIT Licence</a>. © 2026 emeyedeejay. The third-party works below keep their own licences.</p>
     <p>It is built with these open-source works, with thanks to their authors:</p>
@@ -145,9 +165,11 @@ import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 
-const APP_VERSION = "1.0.0 261213-2350";     // also: CHANGES below, CHANGELOG.md, pyproject.toml
-const WOOD = 0xc99a63, WASTE = 0x8b929b, BURNT = 0x241a12, BEAM = 0xff4d2e;
-const PATH = "#1f6fd1", DRAWN = "#10263f";
+const APP_VERSION = "1.0.0 261214-0110";     // also: CHANGES below, CHANGELOG.md, pyproject.toml
+const WOOD = 0xd5ab77, WASTE = 0x8b929b, BURNT = 0x241a12, BEAM = 0xff4d2e;
+const YELLOW = "#ffe14d";
+const CHAR = 0x5a3a1f;                 // the walls of a cut
+const PATH = "#1f6fd1", DRAWN = "#10263f", BURNT_OVER = "#fff";
 // colours that sit on the background rather than on the wood, per theme
 const SCENE = {
   light: { ink: "#0d2748", halo: "#ffffff", accent: "#1a63c2", mark: "#9a4a00" },
@@ -234,6 +256,7 @@ $("defaults").onclick = () => FIELDS.forEach(f => f.set(f.value));
 const stage = $("stage"), overlay = $("overlay");
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.localClippingEnabled = true;
 stage.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 scene.add(new THREE.AmbientLight(0xffffff, 1.9));
@@ -279,6 +302,34 @@ function offset(pts, d) {
   });
 }
 
+// Shapes are built once and reused: building them on every frame made the movement jerky.
+const keep = geometry => { geometry.userData.keep = true; return geometry; };
+const UNIT = {                                  // one of each, stretched to size where it is used
+  circle: keep(new THREE.CircleGeometry(1, 48)),
+  plane: keep(new THREE.PlaneGeometry(1, 1)),
+  box: keep(new THREE.BoxGeometry(1, 1, 1)),
+  tube: keep(new THREE.CylinderGeometry(1, 1, 1, 32, 1, true).rotateX(Math.PI / 2)),
+};
+const solids = new Map();
+function solidShape(pts, holes, depth) {
+  const id = JSON.stringify([pts, holes, depth]);
+  if (!solids.has(id)) {
+    if (solids.size > 60) {                     // old sizes, left over from moving the sliders
+      for (const old of solids.values()) { old.geometry.dispose(); old.lines.dispose(); }
+      solids.clear();
+    }
+    const toShape = (list, Type) => new Type(list.map(([x, y]) => new THREE.Vector2(x, y)));
+    const shape = toShape(pts, THREE.Shape);
+    for (const hole of holes) shape.holes.push(toShape(hole, THREE.Path));
+    const geometry = keep(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false }));
+    const outline = new THREE.EdgesGeometry(geometry);
+    const lines = keep(new LineSegmentsGeometry().fromEdgesGeometry(outline));
+    outline.dispose();
+    solids.set(id, { geometry, lines });
+  }
+  return solids.get(id);
+}
+
 function edgeMaterial(opacity) {
   opacity = Math.round(opacity * 50) / 50;
   const id = `edge/${opacity}`;
@@ -287,54 +338,103 @@ function edgeMaterial(opacity) {
   return cache.get(id);
 }
 
-function solid(pts, color, { z = 0, holes = [], depth = T, opacity = 1 } = {}) {
-  const toShape = (list, Type) => new Type(list.map(([x, y]) => new THREE.Vector2(x, y)));
-  const shape = toShape(pts, THREE.Shape);
-  for (const hole of holes) shape.holes.push(toShape(hole, THREE.Path));
-  const geometry = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false });
-  const mesh = add(geometry, material(color, false, opacity), 0, 0, z);
-  const outline = new THREE.EdgesGeometry(geometry);
-  const edges = new LineSegments2(new LineSegmentsGeometry().fromEdgesGeometry(outline),
-                                  edgeMaterial(opacity));
-  outline.dispose();
+function solid(pts, color, { x = 0, z = 0, holes = [], depth = T, opacity = 1, sides } = {}) {
+  const { geometry, lines } = solidShape(pts, holes, depth);
+  const face = material(color, false, opacity);
+  const mesh = add(geometry, sides === undefined ? face : [face, material(sides, false, opacity)], x, 0, z);
+  const edges = new LineSegments2(lines, edgeMaterial(opacity));
   edges.position.copy(mesh.position);
   group.add(edges);
   return mesh;
 }
 
-/* The beam: burns a strip 2K wide along the closed or open path, up to `progress`. */
-function burn(path, progress, showBeam = true) {
+
+// Waste drops back, turning grey, until it has gone: the same in every chapter. `away` goes from 0 to 1.
+function waste(pts, away, holes = [], x = 0) {
+  if (away >= 1) return;
+  const step = Math.round(away * 20) / 20;
+  const colour = new THREE.Color(WOOD).lerp(new THREE.Color(WASTE), step).getHex();
+  return solid(pts, colour, { holes, x, opacity: 1 - away,
+    // as far back as the camera is away, so it only ever shrinks, even while the view turns to 2D
+    z: -0.6 * camera.position.z * away });
+}
+
+// Smoke: a short, thin wisp that curls up from the beam, spreading and fading. Its curl is worked out from
+// how far the cut has got, so it moves as the laser moves and holds still when paused.
+// `pointAt` gives the point a fraction of the way along the cut.
+let fumes = "";                                         // the smoke of this frame
+function smoke(pointAt, length, progress) {
+  if (K <= 0) return;
+  const size = Math.max(K, 1.2), gone = progress * length;
+  const fade = 1 - Math.max(0, gone - length) / (8 * size);      // drifts away once the cut is done
+  if (fade <= 0 || gone <= 0) return;
+  const at = Math.min(gone, length);
+  const [x, y] = project([...pointAt(at / length), T + 1]);
+  const [bx, by] = project([...pointAt(Math.max(0, at - 6 * size) / length), T + 1]);
+  const px = size / mmPerPx, far = Math.hypot(bx - x, by - y) || 1;
+  const lean = (bx - x) / far;                          // it trails a little behind the laser
+  for (const [shift, strength] of [[0, 1], [2.3, 0.6]]) {       // two threads, curling around each other
+    const points = Array.from({ length: 17 }, (_, i) => {
+      const u = i / 16;                                 // 0 at the beam, 1 at the top
+      const curl = Math.sin(u * 8 - gone / (2.5 * size) + shift) * 1.8 * px * u;
+      return [x + lean * 6 * px * u * u + curl, y - 11 * px * u + (by - y) / far * 3.5 * px * u * u];
+    });
+    for (let i = 0; i < 16; i++) {
+      const u = i / 16;
+      fumes += `<line x1="${points[i][0]}" y1="${points[i][1]}" x2="${points[i + 1][0]}" y2="${points[i + 1][1]}"
+        stroke="#f4f1ec" stroke-width="${(0.35 + 1.3 * u) * px}" stroke-linecap="round"
+        opacity="${0.32 * strength * fade * (1 - u) * Math.min(1, 0.3 + u * 5)}"/>`;
+    }
+  }
+}
+
+/* The beam: burns a strip 2K wide along the closed or open path, up to `progress`.
+   The beam is round, so the front of the burn is round and leaves straight sides behind it. */
+function burn(path, progress, { showBeam = true, mat = material(BURNT, true), down = 0 } = {}) {
   if (progress <= 0) return;
   const lengths = path.slice(1).map((p, i) => Math.hypot(p[0] - path[i][0], p[1] - path[i][1]));
   let left = Math.min(progress, 1) * lengths.reduce((a, b) => a + b, 0);
   let tip = path[0];
+  const dot = ([x, y], z) => { if (K > 0) add(UNIT.circle, mat, x, y, z - down).scale.set(K, K, 1); };
+  dot(tip, T + 0.5);
   for (let i = 0; i < lengths.length && left > 0; i++) {
     const a = path[i], b = path[i + 1], f = Math.min(left / lengths[i], 1);
     tip = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
     if (K > 0) {
-      const across = Math.abs(b[1] - a[1]) < 1e-6;
-      const span = Math.hypot(tip[0] - a[0], tip[1] - a[1]) + 2 * K;
-      add(new THREE.BoxGeometry(across ? span : 2 * K, across ? 2 * K : span, 0.4),
-          material(BURNT, true), (a[0] + tip[0]) / 2, (a[1] + tip[1]) / 2, T + 0.3 + i * 0.001);
+      const strip = add(UNIT.box, mat, (a[0] + tip[0]) / 2, (a[1] + tip[1]) / 2, T + 0.3 + i * 0.001 - down);
+      strip.scale.set(Math.hypot(tip[0] - a[0], tip[1] - a[1]), 2 * K, 0.4);
+      strip.rotation.z = Math.atan2(b[1] - a[1], b[0] - a[0]);
+      dot(tip, T + 0.5 + i * 0.001);
     }
     left -= lengths[i];
   }
+  const total = lengths.reduce((a, b) => a + b, 0);
+  smoke(f => {
+    let go = f * total, i = 0;
+    while (i < lengths.length - 1 && go > lengths[i]) go -= lengths[i++];
+    const part = go / lengths[i];
+    return [path[i][0] + (path[i + 1][0] - path[i][0]) * part, path[i][1] + (path[i + 1][1] - path[i][1]) * part];
+  }, total, progress);
   if (showBeam && progress < 1) beam(tip);
 }
+
 function beam([x, y]) {
   const r = Math.max(K, 1.2);
-  const up = new THREE.CylinderGeometry(r, r, 70, 32);
-  up.rotateX(Math.PI / 2);
-  add(up, material(BEAM, true, 0.35), x, y, T + 35);
-  add(new THREE.CircleGeometry(r, 32), material(BEAM, true), x, y, T + 1);
+  add(UNIT.tube, material(BEAM, true, 0.35), x, y, T + 35).scale.set(r, r, 70);
+  add(UNIT.circle, material(BEAM, true), x, y, T + 1).scale.set(r, r, 1);
 }
 // The same burn round a circle of radius r at [x, y].
 function burnRound(x, y, r, progress) {
   if (progress <= 0) return;
   const angle = Math.min(progress, 1) * 2 * Math.PI;
-  if (K > 0)
+  const tip = [x + r * Math.cos(angle), y + r * Math.sin(angle)];
+  if (K > 0) {
     add(new THREE.RingGeometry(Math.max(0, r - K), r + K, 128, 1, 0, angle), material(BURNT, true), x, y, T + 0.3);
-  if (progress < 1) beam([x + r * Math.cos(angle), y + r * Math.sin(angle)]);
+    for (const [px, py] of [[x + r, y], tip])
+      add(UNIT.circle, material(BURNT, true), px, py, T + 0.5).scale.set(K, K, 1);
+  }
+  smoke(f => [x + r * Math.cos(f * 2 * Math.PI), y + r * Math.sin(f * 2 * Math.PI)], 2 * Math.PI * r, progress);
+  if (progress < 1) beam(tip);
 }
 const closed = pts => [...pts, pts[0]];
 
@@ -345,18 +445,50 @@ function project([x, y, z = T]) {
   return [(v.x + 1) / 2 * stage.clientWidth, (1 - v.y) / 2 * stage.clientHeight];
 }
 const textSize = () => Math.max(12, Math.min(20, stage.clientWidth / 48));
-function text(at, words, color = C.ink, opacity = 1) {
+// `inside` [width, height] in mm: the words wrap, and shrink if they must, to stay within that box.
+function text(at, words, color = C.ink, opacity = 1, { inside, halo = C.halo } = {}) {
   const [x, y] = project(at);
-  svg += `<text x="${x}" y="${y}" fill="${color}" opacity="${opacity}" text-anchor="middle"
-    dominant-baseline="middle" font-size="${textSize()}" stroke="${C.halo}" stroke-width="4" stroke-linejoin="round"
-    paint-order="stroke">${words}</text>`;
+  let size = textSize(), lines = [words];
+  if (inside) {
+    const [wide, tall] = inside.map(v => v / mmPerPx);
+    const parts = words.replace(/ mm/g, "\u00a0mm").replace(/× /g, "×\u00a0").split(" ");
+    for (; ; size--) {
+      const most = wide / (0.56 * size);                 // characters that fit on a line
+      lines = [];
+      for (const part of parts)
+        if (lines.length && lines.at(-1).length + 1 + part.length <= most) lines[lines.length - 1] += " " + part;
+        else lines.push(part);
+      if (size <= 10 || (lines.every(l => l.length <= most) && lines.length * 1.2 * size <= tall)) break;
+    }
+  }
+  const spans = lines.map((l, i) => `<tspan x="${x}" y="${y + (i - (lines.length - 1) / 2) * 1.2 * size}">${l}</tspan>`);
+  svg += `<text fill="${color}" opacity="${opacity}" text-anchor="middle" dominant-baseline="middle"
+    font-size="${size}" stroke="${halo}" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${spans.join("")}</text>`;
 }
 function line(points, color, width = 2, dash = "", opacity = 1) {
-  svg += `<polyline points="${points.map(p => project(p).join()).join(" ")}" fill="none"
+  // A loop is drawn as a polygon, so that its two ends join in a proper corner.
+  const loop = points.length > 2 && points[0].every((v, i) => Math.abs(v - points.at(-1)[i]) < 1e-6);
+  const corners = loop ? points.slice(0, -1) : points;
+  svg += `<${loop ? "polygon" : "polyline"} points="${corners.map(p => project(p).join()).join(" ")}" fill="none"
     stroke="${color}" stroke-width="${width}" stroke-dasharray="${dash}" opacity="${opacity}"/>`;
 }
-const dashed = (pts, color = DRAWN, z = T + 1) =>
-  line(closed(pts).map(([x, y]) => [x, y, z]), color, 2.5, "8 6");
+// Your drawing is dark on the wood, and turns white where the laser has been: `cut` is how far, 0 to 1.
+function dashed(pts, color = DRAWN, z = T + 1, cut = 0) {
+  const points = closed(pts).map(([x, y]) => [x, y, z]);
+  line(points, color, 2.5, "8 6");
+  if (cut <= 0) return;
+  // The same line again, as far as the laser has got, so the dashes fall in the same places.
+  const lengths = points.slice(1).map((p, i) => Math.hypot(p[0] - points[i][0], p[1] - points[i][1]));
+  let left = Math.min(cut, 1) * lengths.reduce((a, b) => a + b, 0);
+  const done = [points[0]];
+  for (let i = 0; i < lengths.length && left > 0; left -= lengths[i++]) {
+    const a = points[i], b = points[i + 1], f = Math.min(left / lengths[i], 1);
+    done.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, z]);
+  }
+  line(done, BURNT_OVER, 2.5, "8 6");
+}
+// What you drew: a solid blue line. The dotted line is always where the laser goes.
+const drawing = (pts, z = T + 1) => line(closed(pts).map(([x, y]) => [x, y, z]), PATH, 4);
 // Dimension from a to b; the label sits `push` mm away from the middle.
 function dimension(a, b, words, push = [0, 0], color = C.ink) {
   const pa = project(a), pb = project(b);
@@ -372,6 +504,7 @@ function dimension(a, b, words, push = [0, 0], color = C.ink) {
 /* ---------- timing helpers ---------- */
 const clamp = v => Math.min(1, Math.max(0, v));
 const ramp = (t, from, to) => clamp((t - from) / (to - from));
+const run = (t, from, to) => Math.max(0, (t - from) / (to - from));   // like ramp, but carries on past 1
 const ease = v => v * v * (3 - 2 * v);
 const lerp = (a, b, f) => a + (b - a) * f;
 const say = (t, ...steps) => steps;            // [seconds it appears, line]
@@ -402,34 +535,34 @@ function cutOut(t, shapes, sheet, { cutFrom, cutTo, compensate = false, away = 0
   const d = compensate ? K : 0;
   if (t < cutTo + 0.6) {
     solid(sheet, WOOD);
-    for (const shape of shapes) shape.burn(d, ramp(t, cutFrom, cutTo));
+    for (const shape of shapes) shape.burn(d, run(t, cutFrom, cutTo));
     return false;
   }
-  // What stays on the bed: as `away` goes to 1 it sinks back and dims.
-  solid(sheet, WOOD, { holes: shapes.map(shape => shape.at(d + K)), z: -160 * away, opacity: 1 - 0.8 * away });
+  // What stays on the bed. It is waste when the pieces are the parts, and then `away` drops it out.
+  waste(sheet, away, shapes.map(shape => shape.at(d + K)));
   return shapes.map(shape => shape.at(d - K));           // what comes loose
 }
 
-const partLayout = () => pair(S.w, S.h, 70, S.w);        // the circle is as wide as the part
+const partLayout = () => pair(S.w, S.h, 30, S.w);   // the circle is as wide as the part
 
 function partScene(t, compensate) {
   const { shapes, wide, tall } = partLayout();
-  const sheet = rect(wide + 100, tall + 60);
+  const sheet = rect(wide + 36, tall + 24);
   const away = ease(ramp(t, 9.6, 11.2));
   const pieces = cutOut(t, shapes, sheet, { cutFrom: 3, cutTo: 9, compensate, away });
   const grow = compensate ? K * ease(ramp(t, 1, 2.5)) : 0;
-  if (compensate && t < 9.6)
-    for (const shape of shapes) line(closed(shape.at(grow)).map(p => [...p, T + 2]), PATH, 3);
   const lift = 30 * ease(ramp(t, 9.6, 11)), z = T + lift, shrink = compensate ? 0 : 2 * K;
+  const closer = shapes.length > 1 ? 9 * ease(ramp(t, 9.6, 11.2)) : 0;    // the finished parts move together
   shapes.forEach((shape, i) => {
-    const { x, w, h } = shape, isRound = i === 1;
+    const { w, h } = shape, isRound = i === 1, dx = isRound ? -closer : closer, x = shape.x + dx;
     const want = isRound ? `${mm(w)} across` : `${mm(w)} × ${mm(h)}`;
     if (!pieces) {
-      dashed(shape.at(0));
-      text([x, 0], `${compensate ? "You want" : "You draw"} ${want}`);
+      drawing(shape.at(0));
+      dashed(shape.at(grow), DRAWN, T + 1, run(t, 3, 9));
+      text([x, 0], `${compensate ? "You want" : "You draw"} ${want}`, C.ink, 1, { inside: [w * 0.84, h * 0.8] });
       return;
     }
-    solid(pieces[i], WOOD, { z: lift });
+    solid(pieces[i], WOOD, { x: dx, z: lift });
     if (t <= 11) return;
     const gotW = w - shrink, gotH = h - shrink;
     if (isRound) dimension([x - gotW / 2, 0, z], [x + gotW / 2, 0, z], mm(gotW), [0, 9]);
@@ -438,25 +571,25 @@ function partScene(t, compensate) {
       const side = shapes.length > 1 ? -1 : 1;
       const under = -gotH / 2 - K - 7, beside = x + side * (gotW / 2 + K + 7);
       dimension([x - gotW / 2, under, z], [x + gotW / 2, under, z], mm(gotW), [0, -9]);
-      dimension([beside, -gotH / 2, z], [beside, gotH / 2, z], mm(gotH), [side * 22, 0]);
+      dimension([beside, -gotH / 2, z], [beside, gotH / 2, z], mm(gotH), [side * 13, 0]);
     }
-    dashed(shape.at(0), PATH, z);
+    drawing(shape.at(0).map(([px, py]) => [px + dx, py]), z);
   });
 }
 
-const holeLayout = () => pair(S.hole, S.hole, 60, S.hole);
+const holeLayout = () => pair(S.hole, S.hole, 20, S.hole);
 
 function holeScene(t) {
   const { shapes, wide, tall } = holeLayout();
-  const sheet = rect(wide + 140, tall + 60);
+  const sheet = rect(wide + 36, tall + 24);
   const slugs = cutOut(t, shapes, sheet, { cutFrom: 2, cutTo: 7 });
   const away = ease(ramp(t, 7.6, 9.4));
   shapes.forEach((shape, i) => {
     const { x, w } = shape;
-    if (!slugs) { dashed(shape.at(0)); text([x, 0], `${mm(w)} hole`); return; }
-    if (away < 1) solid(slugs[i], WOOD, { z: -250 * away, opacity: 1 - away });
+    if (!slugs) { drawing(shape.at(0)); dashed(shape.at(0), DRAWN, T + 1, run(t, 2, 7)); text([x, 0], `${mm(w)} hole`, C.ink, 1, { inside: [w * 0.84, w * 0.8] }); return; }
+    waste(slugs[i], away);
     if (t > 9.4) {
-      dashed(shape.at(0), PATH);
+      drawing(shape.at(0));
       dimension([x - w / 2 - K, 0], [x + w / 2 + K, 0], mm(w + 2 * K), [0, 12]);
     }
   });
@@ -464,7 +597,7 @@ function holeScene(t) {
 
 /* ---------- tab and slot ---------- */
 function joint() {
-  const tab = S.tab, depth = 50, m = Math.max(40, 2 * S.k + 20);
+  const tab = S.tab, depth = 40, m = Math.max(30, 2 * S.k + 20);
   const half = tab / 2, wide = half + m, top = (m + depth) / 2;
   return {
     tab, m, depth, wide, top,
@@ -477,27 +610,31 @@ function joint() {
 
 function jointScene(t, compensate) {
   const j = joint(), { tab, depth, wide, top, m } = j;
-  const gapX = wide + 30;
+  const gapX = wide + 18;
   const at = [-gapX, gapX];
   const drawn = [shift(j.tabPiece, at[0], 0), shift(j.slotPiece, at[1], 0)];
   const paths = drawn.map(p => compensate ? offset(p, K) : p);
-  const sheets = at.map(x => rect(2 * wide + 40, 2 * top + 40, x, 0));
+  const sheets = at.map(x => rect(2 * wide + 24, 2 * top + 24, x, 0));
   const cuts = [[3, 8], [9, 14]];
   const loose = t >= 16;
   const got = compensate ? tab : tab - 2 * K, gotSlot = compensate ? tab : tab + 2 * K;
-  const labelY = -top - 38;
+  const labelY = -top - 26;
 
   if (!loose) {
     sheets.forEach((sheet, i) => {
       solid(sheet, WOOD);
-      burn(closed(paths[i]), ramp(t, ...cuts[i]));
-      dashed(drawn[i]);
-      if (compensate) line(closed(paths[i]).map(p => [...p, T + 2]), PATH, 2);
+      burn(closed(paths[i]), run(t, ...cuts[i]));
+      drawing(drawn[i]);
+      dashed(compensate ? offset(drawn[i], K * ease(ramp(t, 1, 2.5))) : drawn[i], DRAWN, T + 1, run(t, ...cuts[i]));
     });
     text([at[0], labelY], `Tab: ${mm(tab)}`);
     text([at[1], labelY], `Slot: ${mm(tab)}`);
     return;
   }
+
+  // What stays on the bed is waste, and drops out.
+  const away = ease(ramp(t, 16, 17.5));
+  sheets.forEach((sheet, i) => waste(sheet, away, [offset(paths[i], K)], (i ? 1 : -1) * aside(j) * away));
 
   // Real pieces: the drawn outline after the beam has taken K off every edge.
   const real = [j.tabPiece, j.slotPiece].map(p => offset(p, compensate ? 0 : -K));
@@ -516,7 +653,7 @@ function jointScene(t, compensate) {
   }
 
   if (t < 19) {
-    drawn.forEach(d => dashed(d, PATH));
+    drawn.forEach(d => drawing(d));
     text([at[0], labelY], `Tab: ${mm(tab)} → ${mm(got)}`, C.mark);
     text([at[1], labelY], `Slot: ${mm(tab)} → ${mm(gotSlot)}`, C.mark);
   }
@@ -524,22 +661,77 @@ function jointScene(t, compensate) {
     const y = slotY + top - depth / 2 - K;
     for (const side of [-1, 1]) {
       add(new THREE.PlaneGeometry(2 * K, depth), material(BEAM, true, 0.8), side * tab / 2, y, T / 2);
-      text([side * (wide + 45), y], `${mm(2 * K)} gap`, C.mark);
-      line([[side * (wide + 10), y], [side * (tab / 2 + K), y]], C.mark, 2);
+      const at = [side * (tab / 2 + K + 6), slotY - top + 13];     // inside the lower piece
+      text(at, `${mm(2 * K)} gap`, DRAWN, 1, { halo: BURNT_OVER });
+      line([[at[0], at[1] + 5], [side * tab / 2, y - depth / 2]], DRAWN, 2);
     }
   }
 }
 
-function lineScene(t) {
-  const sheet = rect(300, 130);
-  solid(sheet, WOOD);
-  burn([[-150 + K, 0], [150 - K, 0]], ramp(t, 3, 8));
-  if (t > 8.5 && K > 0) {
-    dimension([168, -K], [168, K], `${mm(2 * K)} gone`, [8, K + 16]);
+// The room, in mm, that each kind of chapter with a laser needs. Each is shown at its own size, but never
+// less than 0.6 of the biggest, so that the beam and the burn do not change size too much.
+function room(kind) {
+  const parts = partLayout(), holes = holeLayout(), j = joint();
+  const needs = { line: [310, 130], parts: [parts.wide + 80, parts.tall + 40], holes: [holes.wide + 50, holes.tall + 36],
+                  joints: [4 * j.wide + 80, 2 * j.top + 90] };
+  return [0, 1].map(i => Math.max(needs[kind][i], 0.6 * Math.max(...Object.values(needs).map(size => size[i]))));
+}
+
+// What is kerf: at the end the two sizes come together and the view closes in on the right end.
+function lineView() {
+  const z = K > 0 ? ease(ramp(time, 13, 15)) : 0;
+  const [full, tall] = room("line"), near = Math.max(70, 10 * K), w = full * (near / full) ** z;
+  const done = (full - w) / (full - near);                    // how much of the zoom has happened
+  return [w, w * lerp(tall / full, 0.5, done), lerp(25, 110, done), 0];
+}
+
+const onSheet = new THREE.MeshBasicMaterial({ color: BURNT, clippingPlanes:
+  [new THREE.Plane(new THREE.Vector3(1, 0, 0), 110), new THREE.Plane(new THREE.Vector3(-1, 0, 0), 110)] });
+// A 220 × 110 sheet with the burn taken out of it, as far as the beam has got: it has a round end.
+function slit(progress) {
+  const sheet = (pts, holes) => solid(pts, WOOD, { sides: CHAR, holes });
+  if (K <= 0 || progress <= 0) return sheet(rect(220, 110));
+  if (progress >= 1) {
+    for (const side of [1, -1]) sheet(rect(220, 55 - K, 0, side * (55 + K) / 2));
+    return;
   }
+  const tip = Math.min(-110 + 220 * progress, 109.5 - K);
+  const end = Array.from({ length: 17 }, (_, i) => {
+    const a = Math.PI / 2 - i / 16 * Math.PI;
+    return [tip + K * Math.cos(a), K * Math.sin(a)];
+  });
+  sheet([[-110, -55], [110, -55], [110, 55], [-110, 55], [-110, K], ...end, [-110, -K]]);
+}
+
+function lineScene(t) {
+  const progress = run(t, 3, 8);
+  slit(progress);
+  if (K > 0 && progress > 0) {                  // the charred bed, seen through the slit
+    const long = progress >= 1 ? 220 : Math.min(220 * progress + K, 220);
+    add(UNIT.plane, material(BURNT, true), -110 + long / 2, 0, 0.05).scale.set(long, 2 * K + 8, 1);
+  }
+  burn([[-110, 0], [110, 0]], progress, { mat: onSheet, down: T - 0.1 });
+  const move = K > 0 ? ease(ramp(t, 12, 13)) : 0;
+  const [viewW, viewH] = lineView();
+  const px = 1.05 * Math.max(viewW / stage.clientWidth, viewH / stage.clientHeight);   // mm in one screen pixel
+  // level with the top of the burn: anything higher looks off centre once the view leans
+  const z = T + 0.2;
+  if (t > 8.5 && K > 0) {
+    const x = lerp(128, 110 + 22 * px, move);
+    dimension([x, -K, z], [x, K, z], "");
+    text([lerp(Math.max(135, 114 + 64 * px), x + 66 * px, move), lerp(K + 16, 0, move), z], `${mm(2 * K)} (Burn)`);
+  }
+  line([[-110, 0, z], [110, 0, z]], PATH, 4);
+  line([[-110, 0, z], [110, 0, z]], DRAWN, 2.5, "8 6");
+  if (progress > 0) line([[-110, 0, z], [-110 + 220 * Math.min(progress, 1), 0, z]], BURNT_OVER, 2.5, "8 6");
   if (t > 11) {
-    line([[-150, 0, T + 2], [150, 0, T + 2]], "#fff", 2, "3 4");
-    if (K > 0) dimension([-90, 0, T + 1], [-90, K, T + 1], mm(K), [-32, 4], C.mark);
+    if (K > 0) {
+      const closing = K > 0 ? ease(ramp(t, 13, 15)) : 0, x = lerp(75, 110 - 22 * px, closing);
+      for (const side of [1, -1]) {                         // one for each side of the line
+        dimension([x, 0, z], [x, side * K, z], "", [0, 0], YELLOW);
+        text([x - 38 * px, side * lerp(K / 2 + 4, K / 2, closing), z], mm(K), YELLOW, 1, { halo: DRAWN });
+      }
+    }
   }
 }
 
@@ -553,10 +745,9 @@ function wasteScene(t) {
     solid(inner, sign > 0 ? WOOD : WASTE);
     const path = offset(inner, sign * wide * move);
     if (wide) solid(offset(path, wide), BURNT, { holes: [offset(path, -wide)], z: T, depth: 0.4 });
-    dashed(inner, "#fff");
-    line(closed(path).map(p => [...p, T + 2]), PATH, 5);
+    drawing(inner, T + 1);
+    dashed(path, "#fff", T + 1);
     text([x, sign > 0 ? y : y + 68], "Part (keep)");
-    text([x, sign > 0 ? y + 70 : y], "waste");
     text([x, y - 94], name);
   }
   const line_y = -92;
@@ -573,25 +764,26 @@ function wasteScene(t) {
 }
 
 /* ---------- chapters: length in seconds, view size in mm, drawing and words ---------- */
-const jointView = () => { const j = joint(); return [4 * j.wide + 150, Math.max(2 * j.top + 130, 270)]; };
+const aside = j => j.wide + 55;              // how far the waste of a joint slides, to clear the pieces
+const jointView = () => room("joints");
 const CHAPTERS = [
-  { name: "What is kerf?", title: () => "What is kerf?", length: 15, view: () => [420, 200], draw: lineScene,
+  { name: "What is kerf?", title: () => "What is kerf?", length: 18, view: lineView, flat: () => ease(ramp(time, 13, 15)), draw: lineScene,
     words: t => say(t, [0, "A laser is not a knife. It has no sharp edge."],
       [2, "Its beam has width, and it burns away whatever it touches."],
       [8.5, "That missing strip is the burn."],
       [11, `Each side of the line loses ${mm(K)}: half the burn. That is the kerf.`]) },
-  { name: "Parts shrink", title: () => "Parts come out too small", length: 15, view: () => { const { wide, tall } = partLayout(); return [wide + 130, tall + 90]; },
+  { name: "Parts shrink", title: () => "Parts come out too small", length: 15, flat: () => ease(ramp(time, 9.6, 11.2)), view: () => room("parts"),
     draw: t => partScene(t, false),
     words: t => say(t, [0, "You draw a rectangle and a circle."], [2, "The laser follows the middle of your line."],
       [9.6, "Now lift the parts out."],
       [11.2, `Rectangle: you wanted ${mm(S.w)} × ${mm(S.h)}. You got ${mm(S.w - 2 * K)} × ${mm(S.h - 2 * K)}.`],
       [12.2, `Circle: you wanted ${mm(S.w)}. You got ${mm(S.w - 2 * K)}.`]) },
-  { name: "Holes grow", title: () => "Holes come out too big", length: 13, view: () => { const { wide, tall } = holeLayout(); return [wide + 170, tall + 90]; },
+  { name: "Holes grow", title: () => "Holes come out too big", length: 13, flat: () => ease(ramp(time, 7.6, 9.4)), view: () => room("holes"),
     draw: holeScene,
     words: t => say(t, [0, "Cut a square hole and a round hole the same way."], [7.6, "The middles are the waste."],
       [9.4, `Square: you wanted ${mm(S.hole)}. You got ${mm(S.hole + 2 * K)}.`],
       [10.4, `Circle: you wanted ${mm(S.hole)}. You got ${mm(S.hole + 2 * K)}.`]) },
-  { name: "Loose joints", title: () => "Why joints are loose", length: 30, view: jointView,
+  { name: "Loose joints", title: () => "Why joints are loose", length: 30, flat: () => ease(ramp(time, 16, 17.5)), view: jointView,
     draw: t => jointScene(t, false),
     words: t => say(t, [0, `You draw a ${mm(S.tab)} tab and a ${mm(S.tab)} slot.`],
       [3, "Cut the tab. Half of the beam eats into it."], [9, "Cut the slot. Half of the beam eats into its walls."],
@@ -599,17 +791,17 @@ const CHAPTERS = [
       [21, "Now push the real parts together."],
       [23, `Tab ${mm(S.tab - 2 * K)}, slot ${mm(S.tab + 2 * K)}: ${mm(4 * K)} of space.`],
       [25.5, K > 0 ? "Small tab, big slot: a loose, wobbly joint." : "With no kerf, it would fit."]) },
-  { name: "Fix a part", title: () => "The fix: cut into the waste", length: 15, view: () => { const { wide, tall } = partLayout(); return [wide + 130, tall + 90]; },
+  { name: "Fix a part", title: () => "The fix: cut into the waste", length: 15, flat: () => ease(ramp(time, 9.6, 11.2)), view: () => room("parts"),
     draw: t => partScene(t, true),
     words: t => say(t, [0, `Move the laser's path into the waste by ${mm(K)}.`],
       [3, "Now cut along the new path."], [11.2, "The burn stayed in the waste. Both parts are the right size."]) },
-  { name: "Fix the joint", title: () => "The same fix for the joint", length: 29, view: jointView,
+  { name: "Fix the joint", title: () => "The same fix for the joint", length: 29, flat: () => ease(ramp(time, 16, 17.5)), view: jointView,
     draw: t => jointScene(t, true),
     words: t => say(t, [0, "Keep the same drawing. Move both cuts into the waste."],
       [3, "Cut the tab."], [9, "Cut the slot. Here the waste is inside it."],
       [16, `The tab is ${mm(S.tab)} and the slot is ${mm(S.tab)}.`], [21, "Push them together."],
       [23, "A snug fit."]) },
-  { name: "Into the waste", title: () => "The cut always moves into the waste", length: 12, view: () => [440, 260],
+  { name: "Into the waste", title: () => "The cut always moves into the waste", length: 12, view: () => [425, 244, 0, 5], flat: () => 1,
     draw: wasteScene,
     words: t => say(t, [0, "Find the waste."], [2, "Move the cut into it, by the kerf."],
       [4.5, "Out is bigger (+). In is smaller (−)."]) },
@@ -657,33 +849,127 @@ const buttons = CHAPTERS.map((c, i) => {
 function go(i) { chapter = i; time = 0; setPlaying(true); }
 function setPlaying(on) { playing = on; $("play").textContent = on ? "Pause" : "Play"; }
 $("play").onclick = () => {
-  if (!playing && chapter === CHAPTERS.length - 1 && time >= CHAPTERS[chapter].length) go(0);
+  if (!playing && time >= CHAPTERS[chapter].length) go(chapter);     // finished: play it again
   else setPlaying(!playing);
 };
+$("replay").onclick = () => go(chapter);
+$("back").onclick = () => go(chapter - 1);
+$("next").onclick = () => go(chapter + 1);
+// Off unless switched on; the choice is remembered in this browser.
+try { $("auto").checked = localStorage.getItem("kerf-auto") === "1"; } catch {}
+$("auto").onchange = () => { try { localStorage.setItem("kerf-auto", $("auto").checked ? "1" : "0"); } catch {} };
 $("scrub").oninput = () => { setPlaying(false); time = $("scrub").value / 1000 * CHAPTERS[chapter].length; };
 
-let tilt = 0, turn = 0, drag = null;        // straight on until you drag it
-$("view").onclick = () => { tilt = 0; turn = 0; };
-stage.onpointerdown = e => { drag = [e.clientX, e.clientY, turn, tilt]; stage.setPointerCapture(e.pointerId); };
-stage.onpointermove = e => {
-  if (!drag) return;
-  turn = Math.max(-0.8, Math.min(0.8, drag[2] - (e.clientX - drag[0]) * 0.005));
-  tilt = Math.max(0, Math.min(1.1, drag[3] + (e.clientY - drag[1]) * 0.005));
-};
-stage.onpointerup = stage.onpointercancel = () => { drag = null; };
+const TILT = 0.22;                          // a slight lean, so the beam stands up off the sheet
+let tilt = TILT, turn = 0, drag = null;
+$("view").onclick = () => { tilt = TILT; turn = 0; resetZoom(); };
+// Zoom is on top of each chapter's own view; [panX, panY] keeps the point under the pointer still.
+let zoom = 1, panX = 0, panY = 0, mmPerPx = 1, zoomed = 0;       // zoomed: the chapter the zoom belongs to
+function resetZoom() { zoom = 1; panX = panY = 0; }
+function zoomBy(factor, clientX, clientY) {
+  const next = Math.max(0.5, Math.min(6, zoom * factor));
+  if (clientX !== undefined) {
+    const box = stage.getBoundingClientRect(), move = mmPerPx * (1 - zoom / next);
+    panX += (clientX - box.left - box.width / 2) * move;
+    panY -= (clientY - box.top - box.height / 2) * move;
+  }
+  mmPerPx *= zoom / next;                     // several scroll steps can come between two frames
+  zoom = next;
+}
+function panBy(dx, dy) { panX -= dx * mmPerPx; panY += dy * mmPerPx; }     // the picture follows the pointer
+$("pan").onclick = () => $("pan").setAttribute("aria-pressed", $("pan").getAttribute("aria-pressed") !== "true");
+$("zoomIn").onclick = () => zoomBy(1.3);
+$("zoomOut").onclick = () => zoomBy(1 / 1.3);
+$("zoom").onpointerdown = e => e.stopPropagation();              // not a click on the picture
+stage.addEventListener("wheel", e => {
+  e.preventDefault();
+  zoomBy(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY);
+}, { passive: false });
 
-function aim([w, h]) {
+// A press that stays put is a click (pause or play). One that moves tilts the picture, or moves it
+// with the ✥ button on, the right or middle mouse button, or Shift. Two fingers zoom and move.
+const fingers = new Map();
+let moved = false, spread = 0, middle = [0, 0];
+const two = () => {                             // how far apart two fingers are, and the point between them
+  const [a, b] = [...fingers.values()];
+  return [Math.hypot(a[0] - b[0], a[1] - b[1]), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]];
+};
+stage.oncontextmenu = e => e.preventDefault();
+stage.onpointerdown = e => {
+  fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  stage.setPointerCapture(e.pointerId);
+  if (fingers.size === 2) { drag = null; [spread, middle] = two(); return; }
+  const slide = e.button !== 0 || e.shiftKey || $("pan").getAttribute("aria-pressed") === "true";
+  drag = { x: e.clientX, y: e.clientY, turn, tilt, slide, button: e.button, last: [e.clientX, e.clientY] };
+  moved = false;
+};
+stage.onpointermove = e => {
+  if (!fingers.has(e.pointerId)) return;
+  fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (fingers.size === 2) {
+    const [apart, between] = two();
+    panBy(between[0] - middle[0], between[1] - middle[1]);
+    if (spread > 0 && apart > 0) zoomBy(apart / spread, ...between);
+    [spread, middle] = [apart, between];
+    return;
+  }
+  if (!drag) return;
+  moved ||= Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 5;
+  if (!moved) return;
+  if (drag.slide) {
+    panBy(e.clientX - drag.last[0], e.clientY - drag.last[1]);
+    drag.last = [e.clientX, e.clientY];
+    return;
+  }
+  turn = Math.max(-0.8, Math.min(0.8, drag.turn - (e.clientX - drag.x) * 0.005));
+  tilt = Math.max(0, Math.min(1.1, drag.tilt + (e.clientY - drag.y) * 0.005));
+};
+stage.onpointerup = e => {
+  if (drag && !moved && drag.button === 0) $("play").click();
+  fingers.delete(e.pointerId);
+  drag = null;
+};
+stage.onpointercancel = e => { fingers.delete(e.pointerId); drag = null; };
+
+function aim([w, h, x = 0, y = 0], flat) {   // flat: 0 is the usual leaning 3D view, 1 is straight on in 2D
+  camera.fov = lerp(30, 1.5, flat);           // a very long lens from far off shows no sides
+  const lean = tilt - TILT * flat;
   const width = stage.clientWidth, height = stage.clientHeight;
   renderer.setSize(width, height, false);
   camera.aspect = width / Math.max(height, 1);
   const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-  const distance = Math.max(h / 2 / half, w / 2 / (half * camera.aspect)) * 1.05;
-  camera.position.set(Math.sin(turn) * Math.sin(tilt) * distance,
-                      -Math.cos(turn) * Math.sin(tilt) * distance, Math.cos(tilt) * distance);
+  const distance = Math.max(h / 2 / half, w / 2 / (half * camera.aspect)) * 1.05 / zoom;
+  mmPerPx = 2 * half * distance / Math.max(height, 1);
+  x += panX; y += panY;
+  camera.position.set(x + Math.sin(turn) * Math.sin(lean) * distance,
+                      y - Math.cos(turn) * Math.sin(lean) * distance, Math.cos(lean) * distance);
+  camera.near = Math.max(1, distance - 1500); camera.far = 2 * distance + 2500;
   camera.up.set(0, 1, 0);
-  camera.lookAt(0, 0, 0);
+  camera.lookAt(x, y, 0);
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
+}
+
+// The legend: what each line and colour in this chapter means.
+const swatch = inner => `<svg width="30" height="14" viewBox="0 0 30 14" aria-hidden="true">${inner}</svg>`;
+const hex = n => "#" + n.toString(16).padStart(6, "0");
+const block = colour => swatch(`<rect width="30" height="14" fill="${hex(colour)}"/>`);
+const dots = (colour, from, to) => `<line x1="${from}" y1="7" x2="${to}" y2="7" stroke="${colour}" stroke-width="2.5" stroke-dasharray="5 3"/>`;
+const KEYS = {
+  draw: [swatch(`<rect width="30" height="14" fill="${hex(WOOD)}"/><line x1="0" y1="7" x2="30" y2="7" stroke="${PATH}" stroke-width="4"/>`), "Your drawing"],
+  path: [swatch(`<rect width="15" height="14" fill="${hex(WOOD)}"/><rect x="15" width="15" height="14" fill="${hex(BURNT)}"/>`
+                + dots(DRAWN, 1, 14) + dots(BURNT_OVER, 17, 30)), "Laser follows this"],
+  burn: [block(BURNT), "Burnt away"],
+  waste: [block(WASTE), "Waste"],
+  gap: [block(BEAM), "Gap"],
+};
+function showLegend() {
+  const box = $("legend");
+  if (box.dataset.chapter === String(chapter)) return;
+  box.dataset.chapter = chapter;
+  const keys = SLUGS[chapter] === "kerf" ? ["draw", "path", "burn"]
+    : ["draw", "path", "burn", "waste", ...(SLUGS[chapter] === "joints" ? ["gap"] : [])];
+  box.innerHTML = keys.map(key => `<span>${KEYS[key].join("")}</span>`).join("");
 }
 
 // Lines build up and stay; the newest one is highlighted.
@@ -701,25 +987,30 @@ function showLines(steps) {
 
 function frame() {
   const current = CHAPTERS[chapter];
-  for (const mesh of group.children) mesh.geometry.dispose();
+  if (zoomed !== chapter) { resetZoom(); zoomed = chapter; }   // each chapter starts unzoomed
+  for (const mesh of group.children) if (!mesh.geometry.userData.keep) mesh.geometry.dispose();
   group.clear();
-  svg = "";
-  aim(current.view());
+  svg = fumes = "";
+  showLegend();
+  aim(current.view(), current.flat?.() ?? 0);
   current.draw(time);
   renderer.render(scene, camera);
-  overlay.innerHTML = svg;
+  overlay.innerHTML = svg + (fumes && `<filter id="haze" filterUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+    <feGaussianBlur stdDeviation="${Math.max(1, 0.45 * Math.max(K, 1.2) / mmPerPx)}"/></filter><g filter="url(#haze)">${fumes}</g>`);
   const title = current.title();
   showLines(current.words(time));
   if ($("heading").textContent !== title) $("heading").textContent = title;
   $("scrub").value = time / current.length * 1000;
   buttons.forEach((b, i) => b.setAttribute("aria-current", i === chapter));
+  $("back").disabled = chapter === 0;
+  $("next").disabled = chapter === CHAPTERS.length - 1;
 }
 
 function tick(now) {
   if (playing && last !== null) {
     time += Math.min((now - last) / 1000, 0.1) * +$("speed").value;
     if (time >= CHAPTERS[chapter].length) {
-      if (chapter < CHAPTERS.length - 1) { chapter++; time = 0; }
+      if ($("auto").checked && chapter < CHAPTERS.length - 1) { chapter++; time = 0; }
       else { time = CHAPTERS[chapter].length; setPlaying(false); }
     }
   }
@@ -728,7 +1019,7 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 /* ---------- links: every setting can be given in the address ---------- */
-// ?kerf=5&width=150&height=80&hole=60&tab=40&chapter=joints&speed=2&t=12&play=0&panel=0
+// ?kerf=5&width=150&height=80&hole=60&tab=40&chapter=joints&speed=2&auto=1&t=12&play=0&panel=0
 const SLUGS = ["kerf", "parts", "holes", "joints", "fix-part", "fix-joint", "waste"];
 const NAMES = { k: "kerf", w: "width", h: "height", hole: "hole", tab: "tab" };
 const query = new URLSearchParams(location.search);
@@ -741,6 +1032,7 @@ if (SLUGS.includes(query.get("chapter"))) chapter = SLUGS.indexOf(query.get("cha
 if (number("t") !== null) time = Math.min(CHAPTERS[chapter].length, Math.max(0, number("t")));
 if (["0.5", "2", "4"].includes(query.get("speed"))) $("speed").value = query.get("speed");
 if (query.get("play") === "0") setPlaying(false);
+if (query.get("auto") === "1") $("auto").checked = true;
 document.body.classList.toggle("bare", query.get("panel") === "0");
 
 // Only what differs from the defaults goes into the link, so it stays short.
@@ -749,6 +1041,7 @@ function link() {
   for (const f of FIELDS) if (S[f.key] !== f.value) out.set(NAMES[f.key], S[f.key]);
   if (chapter) out.set("chapter", SLUGS[chapter]);
   if ($("speed").value !== "1") out.set("speed", $("speed").value);
+  if ($("auto").checked) out.set("auto", "1");
   if (!playing) { out.set("play", "0"); out.set("t", +time.toFixed(1)); }
   if (document.body.classList.contains("bare")) out.set("panel", "0");
   const url = new URL(location.href);
@@ -772,6 +1065,7 @@ $("share").onclick = async () => {
   }
 };
 
+$("home").href = location.pathname;          // the page afresh: no sizes or chapter in the link
 window.kerf = { seek(i, t) { chapter = i; time = t; setPlaying(false); frame(); },
                 set(key, v) { FIELDS.find(f => f.key === key).set(v); frame(); } };
 requestAnimationFrame(tick);

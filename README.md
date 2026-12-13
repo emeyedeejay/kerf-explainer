@@ -1,4 +1,4 @@
-# Kerf, explained simply
+# Kerf Explainer
 
 Laser kerf explained with an interactive animation, using exaggerated sizes so
 that you can see the burn. <!-- video hidden for now: There is also a video version made with Manim. -->
@@ -38,6 +38,7 @@ Example: `index.html?kerf=5&width=150&height=80&chapter=joints`
 | chapter | where to start | kerf, parts, holes, joints, fix-part, fix-joint, waste |
 | speed | playback speed | 0.5, 1, 2, 4 |
 | play=0 | start paused | |
+| auto=1 | move on to the next chapter by itself | off unless set |
 | t | seconds into the chapter | |
 | panel=0 | hide the settings panel | |
 
