@@ -4,14 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kerf, explained simply</title>
+<script>
+  // pick light or dark before anything draws, so the page never flashes the wrong colours
+  (function () {
+    let pref = "auto"; try { pref = localStorage.getItem("kerf-theme") || "auto"; } catch (e) {}
+    const dark = pref === "dark" || (pref === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+  })();
+</script>
 <style>
-  body { margin: 0; background: #111418; color: #f2f2f2; font: 16px/1.5 system-ui, sans-serif; }
+  /* colours matched to boxGenerator (midjBoxGen) */
+  :root { --bg:#e9f1fa; --line:#cfdff1; --ink:#0d2748; --muted:#4a6488; --accent:#1a63c2; --surface:#ffffff; --hoverline:#9cc0ea;
+          --stage1:#ffffff; --stage2:#eef5fd; --stage3:#dde9f7; --cyan:#38bdf8; color-scheme:light; }
+  :root[data-theme="dark"] { --bg:#06111f; --line:#20395c; --ink:#e8f0fb; --muted:#a3b7d2; --accent:#6ab0ff; --surface:#11284a; --hoverline:#3f6fa8;
+          --stage1:#18304f; --stage2:#0f2140; --stage3:#081529; color-scheme:dark; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
   main { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
-  video { width: 100%; border: 1px solid #333; border-radius: 8px; }
+  video { width: 100%; border: 1px solid var(--line); border-radius: 8px; }
   nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-  button { background: #1e3a5f; color: #fff; border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; }
-  button:hover, button:focus-visible { background: #2b5288; }
-  a { color: #00b4d8; }
+  button { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 7px; padding: 7px 14px; cursor: pointer; }
+  button:hover, button:focus-visible { border-color: var(--cyan); }
+  a { color: var(--accent); }
 </style>
 </head>
 <body>

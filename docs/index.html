@@ -4,53 +4,95 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kerf, explained simply</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script>
+  // pick light or dark before anything draws, so the page never flashes the wrong colours
+  (function () {
+    let pref = "auto"; try { pref = localStorage.getItem("kerf-theme") || "auto"; } catch (e) {}
+    const dark = pref === "dark" || (pref === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+  })();
+</script>
 <style>
+  /* colours matched to boxGenerator (midjBoxGen) */
+  :root { --bg:#e9f1fa; --line:#cfdff1; --ink:#0d2748; --muted:#4a6488; --accent:#1a63c2; --surface:#ffffff; --hoverline:#9cc0ea;
+          --stage1:#ffffff; --stage2:#eef5fd; --stage3:#dde9f7; --cyan:#38bdf8; color-scheme:light;
+          --card:#ffffff; --surface2:#eaf2fb; --scrim:rgba(6,24,47,.5); --mono:"JetBrains Mono",ui-monospace,"Cascadia Mono",Consolas,monospace; }
+  :root[data-theme="dark"] { --bg:#06111f; --line:#20395c; --ink:#e8f0fb; --muted:#a3b7d2; --accent:#6ab0ff; --surface:#11284a; --hoverline:#3f6fa8;
+          --stage1:#18304f; --stage2:#0f2140; --stage3:#081529; color-scheme:dark;
+          --card:#0d1e36; --surface2:#0a1a31; --scrim:rgba(0,6,16,.65); }
   * { box-sizing: border-box; }
-  body { margin: 0; background: #111418; color: #f2f2f2; font: 15px/1.4 system-ui, sans-serif;
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.4 system-ui, sans-serif;
          display: flex; height: 100vh; height: 100dvh; }
-  aside { width: 270px; flex: none; padding: 16px; overflow-y: auto; border-right: 1px solid #2a3038; }
-  main { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-  h1 { font-size: 20px; margin: 0 0 4px; }
-  aside p { margin: 4px 0 14px; color: #aab2bd; }
+  /* the controls panel: a blueprint grid with its own light or dark setting (dark to start) */
+  aside { --bg1:#0b2242; --bg2:#06182f; --grid:rgba(56,189,248,.05); --edge:#020c19; --title:#ffffff; --field:#071c38; --field-ink:#eaf3ff;
+          --btn:#0c2a50; --btn-ink:#d6e6fa; --line:#1f4472; --ink:#eef4fc; --muted:#a3bcdc; --cyan:#38bdf8; --warn:#ffbf70; --tint:rgba(56,189,248,.12); --tint-line:rgba(56,189,248,.35); color-scheme:dark;
+          width: 270px; flex: none; padding: 16px; overflow-y: auto; color: var(--ink); border-right: 1px solid var(--edge);
+          background: linear-gradient(var(--grid) 1px, transparent 1px) 0 0/16px 16px,
+                      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/16px 16px,
+                      linear-gradient(180deg, var(--bg1), var(--bg2) 60%); }
+  aside[data-theme="light"] { --bg1:#f5f9fe; --bg2:#e7eff9; --grid:rgba(31,111,209,.06); --edge:#c9dbf0; --title:#0d2748; --field:#ffffff; --field-ink:#0d2748;
+          --btn:#edf3fb; --btn-ink:#16385f; --line:#cbdcf0; --ink:#0d2748; --muted:#4a6488; --cyan:#0b67bd; --warn:#9a4a00; --tint:rgba(31,111,209,.08); --tint-line:rgba(31,111,209,.32); color-scheme:light; }
+  main { position: relative; flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  h1 { font-size: 20px; margin: 0 0 4px; color: var(--title); }
+  .brand { display: flex; gap: 8px; align-items: flex-start; }
+  .brand h1 { flex: 1; }
+  aside p { margin: 4px 0 14px; color: var(--muted); }
   label { display: block; margin: 12px 0 2px; }
   .pair { display: flex; gap: 8px; align-items: center; }
   .pair input[type=range] { flex: 1; min-width: 0; }
-  .pair input[type=number] { width: 72px; background: #1b2027; color: #fff; border: 1px solid #39414c; border-radius: 4px; padding: 3px 5px; }
-  #copied { color: #aab2bd; font-size: 13px; overflow-wrap: anywhere; }
+  .pair input[type=number] { width: 72px; background: var(--field); color: var(--field-ink); border: 1px solid var(--line); border-radius: 4px; padding: 3px 5px; }
+  #copied { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
   body.bare aside { display: none; }
-  #about { color: #aab2bd; font-size: 13px; margin: 0 0 8px; }
-  #about summary { cursor: pointer; }
-  #about ul { padding-left: 18px; margin: 4px 0; }
-  #note { color: #f7931e; min-height: 1.4em; font-size: 13px; }
-  #heading { text-align: center; font-size: clamp(18px, 2.6vw, 30px); margin: 12px 8px 0; min-height: 1.4em; }
+  /* version pills and the What's new box, as in boxGenerator */
+  aside .ver { vertical-align: middle; margin-left: 4px; font: 600 10.5px var(--mono); color: var(--cyan); background: var(--tint); border: 1px solid var(--tint-line); border-radius: 999px; padding: 2px 7px; cursor: pointer; letter-spacing: 0; }
+  aside button.ver:hover { background: var(--tint-line); }
+  aside span.ver { margin-left: 6px; cursor: default; font-variant-numeric: tabular-nums; }
+  .modal { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: var(--scrim); backdrop-filter: blur(2px); }
+  .news-box { background: var(--card); color: var(--ink); border-radius: 16px; padding: 18px 22px; width: min(560px, 92vw); max-height: 80vh; overflow-y: auto; box-shadow: 0 24px 70px rgba(6,24,47,.45); }
+  .news-box h3 { margin: 0 0 10px; font-size: 15px; }
+  .news-box h4 { margin: 12px 0 4px; font: 600 12px var(--mono); color: var(--accent); }
+  .news-box h4 small { color: var(--muted); font-weight: 400; margin-left: 6px; }
+  .news-box ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.5; }
+  .credits { margin: 6px 0 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface2); font-size: 13px; line-height: 1.5; }
+  .credits summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+  .credits p { margin: 8px 0; }
+  .credits ul { margin: 6px 0; }
+  [hidden] { display: none !important; }
+  #note { color: var(--warn); min-height: 1.4em; font-size: 13px; }
+  #heading { text-align: center; font-size: clamp(18px, 2.6vw, 30px); margin: 12px 84px 0; min-height: 1.4em; }
   #stage { flex: 1; position: relative; min-height: 0; touch-action: none; cursor: grab; }
   #stage canvas, #stage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   #stage svg { pointer-events: none; }
   #caption { text-align: center; font-size: clamp(15px, 1.9vw, 23px); line-height: 1.45; margin: 26px 12px 0; }
-  #caption div { color: #8b95a3; }
-  #caption div.now { color: #fff; font-weight: 600; }
+  #caption div { color: var(--muted); }
+  #caption div.now { color: var(--ink); font-weight: 600; }
   #caption div.later { visibility: hidden; }   /* holds its space, so the picture does not jump */
   nav, #transport { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; margin: 0 12px 10px; }
-  button, select { background: #1e3a5f; color: #fff; border: 0; border-radius: 6px; padding: 7px 12px; cursor: pointer; font: inherit; }
-  button:hover, button:focus-visible { background: #2b5288; }
-  button[aria-current=true] { background: #00b4d8; color: #08131f; }
+  #stage { margin: 10px 12px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: radial-gradient(ellipse at 50% 35%, var(--stage1) 0%, var(--stage2) 55%, var(--stage3) 100%); }
+  button, select { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 7px; padding: 6px 12px; cursor: pointer; font: inherit; }
+  button:hover, button:focus-visible { border-color: var(--cyan); }
+  button[aria-current=true], #play { background: linear-gradient(135deg, #38bdf8, #1f6fd1); border-color: transparent; color: #fff; font-weight: 600; }
+  aside button { background: var(--btn); color: var(--btn-ink); }
+  input[type=range] { accent-color: #1f6fd1; }
+  aside input[type=range] { accent-color: #38bdf8; }
+  .themebtn { flex: none; display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 12px; padding: 0 8px; height: 30px; }
+  #sideTheme { width: 30px; padding: 0; }
   #scrub { flex: 1; min-width: 140px; }
-  a { color: #00b4d8; }
+  a { color: var(--accent); }
+  aside a { color: var(--cyan); }
+  #themeBtn { position: absolute; top: 8px; right: 8px; z-index: 1; }
   @media (max-width: 760px) {
     body { flex-direction: column; height: auto; }
-    aside { width: 100%; border-right: 0; border-bottom: 1px solid #2a3038; }
+    aside { width: 100%; border-right: 0; border-bottom: 1px solid var(--edge); }
     main { height: 100dvh; flex: none; order: -1; }
   }
 </style>
 </head>
 <body>
 <aside>
-  <h1>Kerf, explained simply</h1>
-  <details id="about"><summary>Version <span id="version"></span>: what's new</summary>
-    <ul>
-      <li><b>1.0.0</b> (13 Dec 2026): first release.</li>
-    </ul>
-  </details>
+  <div class="brand"><h1>Kerf explainer <button class="ver" id="verBadge" type="button" title="What's new"></button></h1><button class="themebtn" id="sideTheme" type="button"></button></div>
   <p><strong>The cut always moves into the waste.</strong></p>
   <div id="controls"></div>
   <div id="note" role="status"></div>
@@ -61,6 +103,7 @@
   <p>By emeyedeejay.</p>
 </aside>
 <main>
+  <button class="themebtn" id="themeBtn" type="button"></button>
   <h2 id="heading"></h2>
   <div id="caption" aria-live="polite"></div>
   <div id="stage"><svg id="overlay" aria-hidden="true"></svg></div>
@@ -75,6 +118,20 @@
   <nav id="chapters" aria-label="Chapters"></nav>
 </main>
 
+<div class="modal" id="news" role="dialog" aria-modal="true" aria-labelledby="newsTitle" hidden><div class="news-box">
+  <h3 id="newsTitle">What's new in Kerf explainer</h3>
+  <details class="credits"><summary>Credits and licences</summary>
+    <p>A hobby project by emeyedeejay, released under the <a href="https://github.com/emeyedeejay/kerf-explainer/blob/main/LICENSE" target="_blank" rel="noopener">MIT Licence</a>. © 2026 emeyedeejay. The third-party works below keep their own licences.</p>
+    <p>It is built with these open-source works, with thanks to their authors:</p>
+    <ul>
+      <li><a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a>, for the 3D view, <a href="https://github.com/mrdoob/three.js/blob/dev/LICENSE" target="_blank" rel="noopener">MIT licence</a>.</li>
+      <li><a href="https://www.manim.community" target="_blank" rel="noopener">Manim</a>, for the video, <a href="https://github.com/ManimCommunity/manim/blob/main/LICENSE" target="_blank" rel="noopener">MIT licence</a>.</li>
+      <li><a href="https://fonts.google.com/specimen/JetBrains+Mono" target="_blank" rel="noopener">JetBrains Mono</a>, for the version labels, <a href="https://openfontlicense.org/" target="_blank" rel="noopener">SIL Open Font License 1.1</a>.</li>
+    </ul>
+  </details>
+  <div id="newsList"></div>
+</div></div>
+
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
@@ -87,13 +144,49 @@ import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 
-const APP_VERSION = "1.0.0";     // also: the list above, CHANGELOG.md, pyproject.toml
+const APP_VERSION = "1.0.0 261213-2338";     // also: CHANGES below, CHANGELOG.md, pyproject.toml
 const WOOD = 0xc99a63, WASTE = 0x7a3b34, BURNT = 0x241a12, BEAM = 0xff4d2e;
-const PATH = "#00b4d8", DRAWN = "#10263f", YELLOW = "#ffe14d";
+const PATH = "#1f6fd1", DRAWN = "#10263f";
+// colours that sit on the background rather than on the wood, per theme
+const SCENE = {
+  light: { ink: "#0d2748", halo: "#ffffff", accent: "#1a63c2", mark: "#9a4a00" },
+  dark:  { ink: "#f2f7ff", halo: "#0d1f3a", accent: "#6ab0ff", mark: "#ffe14d" },
+};
+let C = SCENE.dark;
 const EDGE = 0x3b2410;               // charred edge lines
 const T = 6;                       // drawn thickness of the sheet, mm
 const $ = id => document.getElementById(id);
-$("version").textContent = APP_VERSION;
+
+/* ---------- version pills and What's new, as in boxGenerator ---------- */
+const CHANGES = [                    // newest first
+  ["1.0.0", "13 Dec 2026", ["First release"]],
+];
+const [version, build] = APP_VERSION.split(" ");   // a release has no build time
+$("verBadge").textContent = "v" + version + (build ? " dev " + build : "");
+if (build) {                         // dev builds only: a live clock and the age of this build
+  const pill = title => Object.assign(document.createElement("span"), { className: "ver", title });
+  const clock = pill("Current date and time (dev builds only)"), age = pill("Age of this build, dd:hh:mm:ss (dev builds only)");
+  $("verBadge").after(clock, age);
+  const [, y, mo, d, h, mi] = /^(\d\d)(\d\d)(\d\d)-(\d\d)(\d\d)/.exec(build);
+  const built = Date.UTC(2000 + +y, mo - 1, +d, h - 2, +mi);      // the stamp is Cape Town time (UTC+2)
+  const two = n => String(n).padStart(2, "0");
+  const tick = () => {
+    const t = Math.max(0, Math.floor((Date.now() - built) / 1000));
+    const parts = [Math.floor(t / 86400), Math.floor(t / 3600) % 24, Math.floor(t / 60) % 60, t % 60];
+    while (parts.length > 1 && parts[0] === 0) parts.shift();
+    age.textContent = parts.map(two).join(":");
+    const now = new Date();
+    clock.textContent = two(now.getFullYear() % 100) + two(now.getMonth() + 1) + two(now.getDate()) +
+      "-" + two(now.getHours()) + two(now.getMinutes()) + two(now.getSeconds());
+  };
+  tick();
+  setInterval(tick, 1000);
+}
+$("newsList").innerHTML = CHANGES.map(([v, date, items]) =>
+  `<h4>v${v}<small>${date}</small></h4><ul>${items.map(i => `<li>${i}</li>`).join("")}</ul>`).join("");
+$("verBadge").onclick = () => { $("news").hidden = false; };
+$("news").onclick = e => { if (!e.target.closest(".credits")) $("news").hidden = true; };
+addEventListener("keydown", e => { if (e.key === "Escape") $("news").hidden = true; });
 
 /* ---------- settings ---------- */
 const FIELDS = [
@@ -138,11 +231,10 @@ $("defaults").onclick = () => FIELDS.forEach(f => f.set(f.value));
 
 /* ---------- three.js scene ---------- */
 const stage = $("stage"), overlay = $("overlay");
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 stage.prepend(renderer.domElement);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x111418);
 scene.add(new THREE.AmbientLight(0xffffff, 1.9));
 const sun = new THREE.DirectionalLight(0xffffff, 1.4);
 sun.position.set(-200, 250, 400);
@@ -226,13 +318,22 @@ function burn(path, progress, showBeam = true) {
     }
     left -= lengths[i];
   }
-  if (showBeam && progress < 1) {
-    const r = Math.max(K, 1.2);
-    const up = new THREE.CylinderGeometry(r, r, 70, 32);
-    up.rotateX(Math.PI / 2);
-    add(up, material(BEAM, true, 0.35), tip[0], tip[1], T + 35);
-    add(new THREE.CircleGeometry(r, 32), material(BEAM, true), tip[0], tip[1], T + 1);
-  }
+  if (showBeam && progress < 1) beam(tip);
+}
+function beam([x, y]) {
+  const r = Math.max(K, 1.2);
+  const up = new THREE.CylinderGeometry(r, r, 70, 32);
+  up.rotateX(Math.PI / 2);
+  add(up, material(BEAM, true, 0.35), x, y, T + 35);
+  add(new THREE.CircleGeometry(r, 32), material(BEAM, true), x, y, T + 1);
+}
+// The same burn round a circle of radius r at [x, y].
+function burnRound(x, y, r, progress) {
+  if (progress <= 0) return;
+  const angle = Math.min(progress, 1) * 2 * Math.PI;
+  if (K > 0)
+    add(new THREE.RingGeometry(Math.max(0, r - K), r + K, 128, 1, 0, angle), material(BURNT, true), x, y, T + 0.3);
+  if (progress < 1) beam([x + r * Math.cos(angle), y + r * Math.sin(angle)]);
 }
 const closed = pts => [...pts, pts[0]];
 
@@ -243,10 +344,10 @@ function project([x, y, z = T]) {
   return [(v.x + 1) / 2 * stage.clientWidth, (1 - v.y) / 2 * stage.clientHeight];
 }
 const textSize = () => Math.max(12, Math.min(20, stage.clientWidth / 48));
-function text(at, words, color = "#fff", opacity = 1) {
+function text(at, words, color = C.ink, opacity = 1) {
   const [x, y] = project(at);
   svg += `<text x="${x}" y="${y}" fill="${color}" opacity="${opacity}" text-anchor="middle"
-    dominant-baseline="middle" font-size="${textSize()}" stroke="#111418" stroke-width="4"
+    dominant-baseline="middle" font-size="${textSize()}" stroke="${C.halo}" stroke-width="4"
     paint-order="stroke">${words}</text>`;
 }
 function line(points, color, width = 2, dash = "", opacity = 1) {
@@ -256,7 +357,7 @@ function line(points, color, width = 2, dash = "", opacity = 1) {
 const dashed = (pts, color = DRAWN, z = T + 1) =>
   line(closed(pts).map(([x, y]) => [x, y, z]), color, 2.5, "8 6");
 // Dimension from a to b; the label sits `push` mm away from the middle.
-function dimension(a, b, words, push = [0, 0], color = "#fff") {
+function dimension(a, b, words, push = [0, 0], color = C.ink) {
   const pa = project(a), pb = project(b);
   const angle = Math.atan2(pb[1] - pa[1], pb[0] - pa[0]);
   line([a, b], color, 2);
@@ -274,50 +375,90 @@ const ease = v => v * v * (3 - 2 * v);
 const lerp = (a, b, f) => a + (b - a) * f;
 const say = (t, ...steps) => steps;            // [seconds it appears, line]
 
-/* ---------- cutting one piece out of a sheet (parts and holes) ---------- */
-function cutOut(t, drawn, sheet, { cutFrom, cutTo, compensate = false, away = 0 }) {
-  const path = compensate ? offset(drawn, K) : drawn;
+/* ---------- cutting pieces out of a sheet (parts and holes) ---------- */
+// A shape gives its outline grown by d (negative shrinks it), and burns along that outline.
+const square = (w, h, x) => {
+  const drawn = rect(w, h, x), at = d => offset(drawn, d);
+  return { x, w, h, at, burn: (d, progress) => burn(closed(at(d)), progress) };
+};
+const round = (across, x) => ({
+  x, w: across, h: across,
+  // enough points that the side of the circle shows no edge lines
+  at: d => Array.from({ length: 400 }, (_, i) => {
+    const a = i / 400 * 2 * Math.PI, r = across / 2 + d;
+    return [x + r * Math.cos(a), r * Math.sin(a)];
+  }),
+  burn: (d, progress) => burnRound(x, 0, across / 2 + d, progress),
+});
+// A rectangle and, beside it, a circle `across` wide.
+function pair(w, h, gap, across) {
+  if (!across) return { shapes: [square(w, h, 0)], wide: w, tall: h };
+  const wide = w + gap + across;
+  return { shapes: [square(w, h, (w - wide) / 2), round(across, (wide - across) / 2)], wide, tall: Math.max(h, across) };
+}
+
+function cutOut(t, shapes, sheet, { cutFrom, cutTo, compensate = false, away = 0 }) {
+  const d = compensate ? K : 0;
   if (t < cutTo + 0.6) {
     solid(sheet, WOOD);
-    burn(closed(path), ramp(t, cutFrom, cutTo));
+    for (const shape of shapes) shape.burn(d, ramp(t, cutFrom, cutTo));
     return false;
   }
   // What stays on the bed: as `away` goes to 1 it sinks back and dims.
-  solid(sheet, WOOD, { holes: [offset(path, K)], z: -160 * away, opacity: 1 - 0.8 * away });
-  return offset(path, -K);                            // what comes loose
+  solid(sheet, WOOD, { holes: shapes.map(shape => shape.at(d + K)), z: -160 * away, opacity: 1 - 0.8 * away });
+  return shapes.map(shape => shape.at(d - K));           // what comes loose
 }
+
+const partLayout = () => pair(S.w, S.h, 70, S.w);        // the circle is as wide as the part
 
 function partScene(t, compensate) {
-  const { w, h } = S, drawn = rect(w, h);
-  const sheet = rect(w + 100, h + 60);
+  const { shapes, wide, tall } = partLayout();
+  const sheet = rect(wide + 100, tall + 60);
   const away = ease(ramp(t, 9.6, 11.2));
-  const piece = cutOut(t, drawn, sheet, { cutFrom: 3, cutTo: 9, compensate, away });
-  const path = offset(drawn, compensate ? K * ease(ramp(t, 1, 2.5)) : 0);
-  if (compensate && t < 9.6) line(closed(path).map(p => [...p, T + 2]), PATH, 3);
-  if (!piece) { dashed(drawn); text([0, 0], `${compensate ? "You want" : "You draw"} ${mm(w)} × ${mm(h)}`); }
-  else {
-    const lift = 30 * ease(ramp(t, 9.6, 11)), z = T + lift;
-    const gotW = w + (compensate ? 0 : -2 * K), gotH = h + (compensate ? 0 : -2 * K);
-    solid(piece, WOOD, { z: lift });
-    if (t > 11) {
-      const under = -gotH / 2 - K - 7, beside = gotW / 2 + K + 7;   // clear of the part
-      dimension([-gotW / 2, under, z], [gotW / 2, under, z], mm(gotW), [0, -9]);
-      dimension([beside, -gotH / 2, z], [beside, gotH / 2, z], mm(gotH), [22, 0]);
-      dashed(drawn, PATH, z);
+  const pieces = cutOut(t, shapes, sheet, { cutFrom: 3, cutTo: 9, compensate, away });
+  const grow = compensate ? K * ease(ramp(t, 1, 2.5)) : 0;
+  if (compensate && t < 9.6)
+    for (const shape of shapes) line(closed(shape.at(grow)).map(p => [...p, T + 2]), PATH, 3);
+  const lift = 30 * ease(ramp(t, 9.6, 11)), z = T + lift, shrink = compensate ? 0 : 2 * K;
+  shapes.forEach((shape, i) => {
+    const { x, w, h } = shape, isRound = i === 1;
+    const want = isRound ? `${mm(w)} across` : `${mm(w)} × ${mm(h)}`;
+    if (!pieces) {
+      dashed(shape.at(0));
+      text([x, 0], `${compensate ? "You want" : "You draw"} ${want}`);
+      return;
     }
-  }
+    solid(pieces[i], WOOD, { z: lift });
+    if (t <= 11) return;
+    const gotW = w - shrink, gotH = h - shrink;
+    if (isRound) dimension([x - gotW / 2, 0, z], [x + gotW / 2, 0, z], mm(gotW), [0, 9]);
+    else {
+      // clear of the part; the height goes on the outer side when there is a circle
+      const side = shapes.length > 1 ? -1 : 1;
+      const under = -gotH / 2 - K - 7, beside = x + side * (gotW / 2 + K + 7);
+      dimension([x - gotW / 2, under, z], [x + gotW / 2, under, z], mm(gotW), [0, -9]);
+      dimension([beside, -gotH / 2, z], [beside, gotH / 2, z], mm(gotH), [side * 22, 0]);
+    }
+    dashed(shape.at(0), PATH, z);
+  });
 }
 
+const holeLayout = () => pair(S.hole, S.hole, 60, S.hole);
+
 function holeScene(t) {
-  const d = S.hole, drawn = rect(d, d), sheet = rect(d + 140, d + 60);
-  const slug = cutOut(t, drawn, sheet, { cutFrom: 2, cutTo: 7 });
-  if (!slug) { dashed(drawn); text([0, 0], `${mm(d)} hole`); return; }
+  const { shapes, wide, tall } = holeLayout();
+  const sheet = rect(wide + 140, tall + 60);
+  const slugs = cutOut(t, shapes, sheet, { cutFrom: 2, cutTo: 7 });
   const away = ease(ramp(t, 7.6, 9.4));
-  if (away < 1) solid(slug, WOOD, { z: -250 * away, opacity: 1 - away });
-  if (t > 9.4) {
-    dashed(drawn, PATH);
-    dimension([-d / 2 - K, 0], [d / 2 + K, 0], mm(d + 2 * K), [0, 12]);
-  }
+  shapes.forEach((shape, i) => {
+    const { x, w } = shape;
+    if (!slugs) { dashed(shape.at(0)); text([x, 0], `${mm(w)} hole`); return; }
+    if (away < 1) solid(slugs[i], WOOD, { z: -250 * away, opacity: 1 - away });
+    if (t > 9.4) {
+      dashed(shape.at(0), PATH);
+      dimension([x - w / 2 - K, 0], [x + w / 2 + K, 0], mm(w + 2 * K), [0, 12]);
+    }
+  });
 }
 
 /* ---------- tab and slot ---------- */
@@ -375,15 +516,15 @@ function jointScene(t, compensate) {
 
   if (t < 19) {
     drawn.forEach(d => dashed(d, PATH));
-    text([at[0], labelY], `Tab: ${mm(tab)} → ${mm(got)}`, YELLOW);
-    text([at[1], labelY], `Slot: ${mm(tab)} → ${mm(gotSlot)}`, YELLOW);
+    text([at[0], labelY], `Tab: ${mm(tab)} → ${mm(got)}`, C.mark);
+    text([at[1], labelY], `Slot: ${mm(tab)} → ${mm(gotSlot)}`, C.mark);
   }
   if (t > 22.8 && t < 25.5 && !compensate && K > 0) {
     const y = slotY + top - depth / 2 - K;
     for (const side of [-1, 1]) {
       add(new THREE.PlaneGeometry(2 * K, depth), material(BEAM, true, 0.8), side * tab / 2, y, T / 2);
-      text([side * (wide + 45), y], `${mm(2 * K)} gap`, YELLOW);
-      line([[side * (wide + 10), y], [side * (tab / 2 + K), y]], YELLOW, 2);
+      text([side * (wide + 45), y], `${mm(2 * K)} gap`, C.mark);
+      line([[side * (wide + 10), y], [side * (tab / 2 + K), y]], C.mark, 2);
     }
   }
 }
@@ -397,7 +538,7 @@ function lineScene(t) {
   }
   if (t > 11) {
     line([[-150, 0, T + 2], [150, 0, T + 2]], "#fff", 2, "3 4");
-    if (K > 0) dimension([-90, 0, T + 1], [-90, K, T + 1], mm(K), [-32, 4], YELLOW);
+    if (K > 0) dimension([-90, 0, T + 1], [-90, K, T + 1], mm(K), [-32, 4], C.mark);
   }
 }
 
@@ -410,16 +551,16 @@ function wasteScene(t) {
     solid(inner, sign > 0 ? WOOD : WASTE);
     dashed(inner, "#fff");
     line(closed(offset(inner, sign * K * move)).map(p => [...p, T + 2]), PATH, 4);
-    text([x, sign > 0 ? y : y + 40], "keep", "#fff");
-    text([x, sign > 0 ? y + 43 : y], "waste", "#fff");
+    text([x, sign > 0 ? y : y + 40], "keep");
+    text([x, sign > 0 ? y + 43 : y], "waste");
     text([x, y - 68], name);
   }
   const line_y = -80;
   dimension([-190, line_y, 0], [190, line_y, 0], "");
   if (t > 4.5) {
     for (const [x, value, meaning, color] of [
-      [-100, `−${mm(K)}`, "in = smaller", PATH], [0, "0", "your line", "#fff"],
-      [100, `+${mm(K)}`, "out = bigger", PATH]]) {
+      [-100, `−${mm(K)}`, "in = smaller", C.accent], [0, "0", "your line", C.ink],
+      [100, `+${mm(K)}`, "out = bigger", C.accent]]) {
       line([[x, line_y - 7, 0], [x, line_y + 7, 0]], color, 5);
       text([x, line_y + 18, 0], value, color);
       text([x, line_y - 19, 0], meaning);
@@ -435,14 +576,17 @@ const CHAPTERS = [
       [2, "Its beam has width, and it burns away whatever it touches."],
       [8.5, "That missing strip is the burn."],
       [11, `Each side of the line loses ${mm(K)}: half the burn. That is the kerf.`]) },
-  { name: "Parts shrink", title: () => "Parts come out too small", length: 15, view: () => [S.w + 120, S.h + 90],
+  { name: "Parts shrink", title: () => "Parts come out too small", length: 15, view: () => { const { wide, tall } = partLayout(); return [wide + 130, tall + 90]; },
     draw: t => partScene(t, false),
-    words: t => say(t, [0, "You draw a rectangle."], [2, "The laser follows the middle of your line."],
-      [9.6, "Now lift the part out."], [11.2, `You wanted ${mm(S.w)} × ${mm(S.h)}. You got ${mm(S.w - 2 * K)} × ${mm(S.h - 2 * K)}.`]) },
-  { name: "Holes grow", title: () => "Holes come out too big", length: 13, view: () => [S.hole + 170, S.hole + 90],
+    words: t => say(t, [0, "You draw a rectangle and a circle."], [2, "The laser follows the middle of your line."],
+      [9.6, "Now lift the parts out."],
+      [11.2, `Rectangle: you wanted ${mm(S.w)} × ${mm(S.h)}. You got ${mm(S.w - 2 * K)} × ${mm(S.h - 2 * K)}.`],
+      [12.2, `Circle: you wanted ${mm(S.w)}. You got ${mm(S.w - 2 * K)}.`]) },
+  { name: "Holes grow", title: () => "Holes come out too big", length: 13, view: () => { const { wide, tall } = holeLayout(); return [wide + 170, tall + 90]; },
     draw: holeScene,
-    words: t => say(t, [0, "Cut a hole the same way."], [7.6, "The middle is the waste."],
-      [9.4, `You wanted ${mm(S.hole)}. You got ${mm(S.hole + 2 * K)}.`]) },
+    words: t => say(t, [0, "Cut a square hole and a round hole the same way."], [7.6, "The middles are the waste."],
+      [9.4, `Square: you wanted ${mm(S.hole)}. You got ${mm(S.hole + 2 * K)}.`],
+      [10.4, `Circle: you wanted ${mm(S.hole)}. You got ${mm(S.hole + 2 * K)}.`]) },
   { name: "Loose joints", title: () => "Why joints are loose", length: 30, view: jointView,
     draw: t => jointScene(t, false),
     words: t => say(t, [0, `You draw a ${mm(S.tab)} tab and a ${mm(S.tab)} slot.`],
@@ -451,10 +595,10 @@ const CHAPTERS = [
       [21, "Now push the real parts together."],
       [23, `Tab ${mm(S.tab - 2 * K)}, slot ${mm(S.tab + 2 * K)}: ${mm(4 * K)} of space.`],
       [25.5, K > 0 ? "Small tab, big slot: a loose, wobbly joint." : "With no kerf, it would fit."]) },
-  { name: "Fix a part", title: () => "The fix: cut into the waste", length: 15, view: () => [S.w + 120, S.h + 90],
+  { name: "Fix a part", title: () => "The fix: cut into the waste", length: 15, view: () => { const { wide, tall } = partLayout(); return [wide + 130, tall + 90]; },
     draw: t => partScene(t, true),
     words: t => say(t, [0, `Move the laser's path into the waste by ${mm(K)}.`],
-      [3, "Now cut along the new path."], [11.2, "The burn stayed in the waste. The part is the right size."]) },
+      [3, "Now cut along the new path."], [11.2, "The burn stayed in the waste. Both parts are the right size."]) },
   { name: "Fix the joint", title: () => "The same fix for the joint", length: 29, view: jointView,
     draw: t => jointScene(t, true),
     words: t => say(t, [0, "Keep the same drawing. Move both cuts into the waste."],
@@ -466,6 +610,36 @@ const CHAPTERS = [
     words: t => say(t, [0, "Find the waste."], [2, "Move the cut into it, by the kerf."],
       [4.5, "Out is bigger (+). In is smaller (−)."]) },
 ];
+
+/* ---------- light and dark, as in boxGenerator: the preview and the controls panel are set separately ---------- */
+const icon = d => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
+const ICONS = {
+  auto: icon('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17A8.5 8.5 0 0 0 12 3.5Z" fill="currentColor"/>'),
+  light: icon('<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>'),
+  dark: icon('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/>') };
+const device = matchMedia("(prefers-color-scheme: dark)");
+function themeSwitch(button, target, key, start, what, named, apply = () => {}) {
+  let pref = start;
+  try { pref = localStorage.getItem(key) || start; } catch {}
+  const show = () => {
+    const theme = pref === "auto" ? (device.matches ? "dark" : "light") : pref === "dark" ? "dark" : "light";
+    target.dataset.theme = theme;
+    button.innerHTML = (ICONS[pref] ?? ICONS.auto) + (named ? pref[0].toUpperCase() + pref.slice(1) : "");
+    button.title = `${what}: ${pref === "auto" ? `following your device (${theme} now)` : pref}. Click to change.`;
+    button.setAttribute("aria-label", button.title);
+    apply(theme);
+  };
+  button.onclick = () => {
+    const order = ["auto", "light", "dark"];
+    pref = order[(order.indexOf(pref) + 1) % 3];
+    try { localStorage.setItem(key, pref); } catch {}
+    show();
+  };
+  device.addEventListener("change", show);
+  show();
+}
+themeSwitch($("themeBtn"), document.documentElement, "kerf-theme", "auto", "Preview", true, theme => { C = SCENE[theme]; });
+themeSwitch($("sideTheme"), document.querySelector("aside"), "kerf-theme-side", "dark", "Controls panel", false);
 
 /* ---------- playback ---------- */
 let chapter = 0, time = 0, playing = true, last = null;
