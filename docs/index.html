@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kerf, explained simply</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #111418; color: #f2f2f2; font: 15px/1.4 system-ui, sans-serif;
+         display: flex; height: 100vh; height: 100dvh; }
+  aside { width: 270px; flex: none; padding: 16px; overflow-y: auto; border-right: 1px solid #2a3038; }
+  main { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  aside p { margin: 4px 0 14px; color: #aab2bd; }
+  label { display: block; margin: 12px 0 2px; }
+  .pair { display: flex; gap: 8px; align-items: center; }
+  .pair input[type=range] { flex: 1; min-width: 0; }
+  .pair input[type=number] { width: 72px; background: #1b2027; color: #fff; border: 1px solid #39414c; border-radius: 4px; padding: 3px 5px; }
+  #copied { color: #aab2bd; font-size: 13px; overflow-wrap: anywhere; }
+  body.bare aside { display: none; }
+  #about { color: #aab2bd; font-size: 13px; margin: 0 0 8px; }
+  #about summary { cursor: pointer; }
+  #about ul { padding-left: 18px; margin: 4px 0; }
+  #note { color: #f7931e; min-height: 1.4em; font-size: 13px; }
+  #heading { text-align: center; font-size: clamp(18px, 2.6vw, 30px); margin: 12px 8px 0; min-height: 1.4em; }
+  #stage { flex: 1; position: relative; min-height: 0; touch-action: none; cursor: grab; }
+  #stage canvas, #stage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #stage svg { pointer-events: none; }
+  #caption { text-align: center; font-size: clamp(15px, 1.9vw, 23px); line-height: 1.45; margin: 26px 12px 0; }
+  #caption div { color: #8b95a3; }
+  #caption div.now { color: #fff; font-weight: 600; }
+  #caption div.later { visibility: hidden; }   /* holds its space, so the picture does not jump */
+  nav, #transport { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; margin: 0 12px 10px; }
+  button, select { background: #1e3a5f; color: #fff; border: 0; border-radius: 6px; padding: 7px 12px; cursor: pointer; font: inherit; }
+  button:hover, button:focus-visible { background: #2b5288; }
+  button[aria-current=true] { background: #00b4d8; color: #08131f; }
+  #scrub { flex: 1; min-width: 140px; }
+  a { color: #00b4d8; }
+  @media (max-width: 760px) {
+    body { flex-direction: column; height: auto; }
+    aside { width: 100%; border-right: 0; border-bottom: 1px solid #2a3038; }
+    main { height: 100dvh; flex: none; order: -1; }
+  }
+</style>
+</head>
+<body>
+<aside>
+  <h1>Kerf, explained simply</h1>
+  <details id="about"><summary>Version <span id="version"></span>: what's new</summary>
+    <ul>
+      <li><b>1.0.0</b> (13 Dec 2026): first release.</li>
+    </ul>
+  </details>
+  <p><strong>The cut always moves into the waste.</strong></p>
+  <div id="controls"></div>
+  <div id="note" role="status"></div>
+  <p><button id="share">Copy link</button> <button id="defaults">Reset sizes</button> <button id="view">Reset view</button></p>
+  <div id="copied" role="status"></div>
+  <p>Kerf here is half the width of the burn. Drag the picture to tilt it.</p>
+  <p><a href="video.html">Watch the video version</a></p>
+  <p>By emeyedeejay.</p>
+</aside>
+<main>
+  <h2 id="heading"></h2>
+  <div id="caption" aria-live="polite"></div>
+  <div id="stage"><svg id="overlay" aria-hidden="true"></svg></div>
+  <div id="transport">
+    <button id="play">Pause</button>
+    <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Position in chapter">
+    <select id="speed" aria-label="Speed">
+      <option value="0.5">0.5×</option><option value="1" selected>1×</option>
+      <option value="2">2×</option><option value="4">4×</option>
+    </select>
+  </div>
+  <nav id="chapters" aria-label="Chapters"></nav>
+</main>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
+import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
+import { LineMaterial } from "three/addons/lines/LineMaterial.js";
+
+const APP_VERSION = "1.0.0";     // also: the list above, CHANGELOG.md, pyproject.toml
+const WOOD = 0xc99a63, WASTE = 0x7a3b34, BURNT = 0x241a12, BEAM = 0xff4d2e;
+const PATH = "#00b4d8", DRAWN = "#10263f", YELLOW = "#ffe14d";
+const EDGE = 0x3b2410;               // charred edge lines
+const T = 6;                       // drawn thickness of the sheet, mm
+const $ = id => document.getElementById(id);
+$("version").textContent = APP_VERSION;
+
+/* ---------- settings ---------- */
+const FIELDS = [
+  { key: "k",    label: "Kerf (mm)",        min: 0,   max: 15,  step: 0.01, value: 2 },
+  { key: "w",    label: "Part width (mm)",  min: 0,  max: 300, step: 1,    value: 50 },
+  { key: "h",    label: "Part height (mm)", min: 0,  max: 200, step: 1,    value: 40 },
+  { key: "hole", label: "Hole size (mm)",   min: 0,  max: 200, step: 1,    value: 100 },
+  { key: "tab",  label: "Tab and slot (mm)",min: 30,  max: 150, step: 1,    value: 50 },
+];
+const S = {};
+let K = 10;                        // kerf actually used (limited so parts cannot vanish)
+
+for (const f of FIELDS) {
+  S[f.key] = f.value;
+  const box = document.createElement("div");
+  box.innerHTML = `<label for="n-${f.key}">${f.label}</label><div class="pair">
+    <input type="range" aria-label="${f.label}" min="${f.min}" max="${f.max}" step="${f.key === "k" ? 0.05 : f.step}">
+    <input id="n-${f.key}" type="number" min="${f.min}" max="${f.max}" step="${f.step}"></div>`;
+  const [range, number] = box.querySelectorAll("input");
+  f.set = (v, from) => {
+    S[f.key] = Math.min(f.max, Math.max(f.min, v));
+    if (from !== range) range.value = S[f.key];
+    if (from !== number) number.value = S[f.key];
+    applyLimits();
+  };
+  range.oninput = () => f.set(+range.value, range);
+  number.oninput = () => { if (number.value !== "") f.set(+number.value, number); };
+  number.onchange = () => f.set(+number.value);
+  $("controls").append(box);
+}
+function applyLimits() {
+  const limit = Math.min(S.w, S.h, S.hole, S.tab) / 2 - 5;
+  K = Math.max(0, Math.min(S.k ?? 0, limit));
+  $("note").textContent =
+    S.k > limit ? `Kerf limited to ${mm(limit)} so the smallest piece does not vanish.`
+    : S.k === 0 ? "No kerf: every piece comes out exactly as drawn."
+    : S.k < 1 ? "At a real-world kerf the burn is almost too thin to see." : "";
+}
+const mm = v => `${+v.toFixed(2)} mm`;
+for (const f of FIELDS) f.set(f.value);
+$("defaults").onclick = () => FIELDS.forEach(f => f.set(f.value));
+
+/* ---------- three.js scene ---------- */
+const stage = $("stage"), overlay = $("overlay");
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x111418);
+scene.add(new THREE.AmbientLight(0xffffff, 1.9));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4);
+sun.position.set(-200, 250, 400);
+scene.add(sun);
+const camera = new THREE.PerspectiveCamera(30, 1, 1, 8000);
+const group = new THREE.Group();
+scene.add(group);
+
+const cache = new Map();
+function material(color, flat = false, opacity = 1) {
+  opacity = Math.round(opacity * 50) / 50;
+  const id = `${color}/${flat}/${opacity}`;
+  if (!cache.has(id)) {
+    const Type = flat ? THREE.MeshBasicMaterial : THREE.MeshLambertMaterial;
+    cache.set(id, new Type({ color, opacity, transparent: opacity < 1 }));
+  }
+  return cache.get(id);
+}
+function add(geometry, mat, x = 0, y = 0, z = 0) {
+  const mesh = new THREE.Mesh(geometry, mat);
+  mesh.position.set(x, y, z);
+  group.add(mesh);
+  return mesh;
+}
+
+/* ---------- rectilinear polygons (counter-clockwise [x, y] lists, mm) ---------- */
+const rect = (w, h, x = 0, y = 0) =>
+  [[x - w / 2, y - h / 2], [x + w / 2, y - h / 2], [x + w / 2, y + h / 2], [x - w / 2, y + h / 2]];
+const shift = (pts, dx, dy) => pts.map(([x, y]) => [x + dx, y + dy]);
+
+// Positive d grows the outline, negative d shrinks it.
+function offset(pts, d) {
+  const normal = (a, b) => {
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return [(b[1] - a[1]) / len, -(b[0] - a[0]) / len];
+  };
+  return pts.map((p, i) => {
+    const before = normal(pts[(i + pts.length - 1) % pts.length], p);
+    const after = normal(p, pts[(i + 1) % pts.length]);
+    return [p[0] + d * (before[0] + after[0]), p[1] + d * (before[1] + after[1])];
+  });
+}
+
+function edgeMaterial(opacity) {
+  opacity = Math.round(opacity * 50) / 50;
+  const id = `edge/${opacity}`;
+  if (!cache.has(id))
+    cache.set(id, new LineMaterial({ color: EDGE, linewidth: 2, opacity, transparent: opacity < 1 }));
+  return cache.get(id);
+}
+
+function solid(pts, color, { z = 0, holes = [], depth = T, opacity = 1 } = {}) {
+  const toShape = (list, Type) => new Type(list.map(([x, y]) => new THREE.Vector2(x, y)));
+  const shape = toShape(pts, THREE.Shape);
+  for (const hole of holes) shape.holes.push(toShape(hole, THREE.Path));
+  const geometry = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false });
+  const mesh = add(geometry, material(color, false, opacity), 0, 0, z);
+  const outline = new THREE.EdgesGeometry(geometry);
+  const edges = new LineSegments2(new LineSegmentsGeometry().fromEdgesGeometry(outline),
+                                  edgeMaterial(opacity));
+  outline.dispose();
+  edges.position.copy(mesh.position);
+  group.add(edges);
+  return mesh;
+}
+
+/* The beam: burns a strip 2K wide along the closed or open path, up to `progress`. */
+function burn(path, progress, showBeam = true) {
+  if (progress <= 0) return;
+  const lengths = path.slice(1).map((p, i) => Math.hypot(p[0] - path[i][0], p[1] - path[i][1]));
+  let left = Math.min(progress, 1) * lengths.reduce((a, b) => a + b, 0);
+  let tip = path[0];
+  for (let i = 0; i < lengths.length && left > 0; i++) {
+    const a = path[i], b = path[i + 1], f = Math.min(left / lengths[i], 1);
+    tip = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+    if (K > 0) {
+      const across = Math.abs(b[1] - a[1]) < 1e-6;
+      const span = Math.hypot(tip[0] - a[0], tip[1] - a[1]) + 2 * K;
+      add(new THREE.BoxGeometry(across ? span : 2 * K, across ? 2 * K : span, 0.4),
+          material(BURNT, true), (a[0] + tip[0]) / 2, (a[1] + tip[1]) / 2, T + 0.3 + i * 0.001);
+    }
+    left -= lengths[i];
+  }
+  if (showBeam && progress < 1) {
+    const r = Math.max(K, 1.2);
+    const up = new THREE.CylinderGeometry(r, r, 70, 32);
+    up.rotateX(Math.PI / 2);
+    add(up, material(BEAM, true, 0.35), tip[0], tip[1], T + 35);
+    add(new THREE.CircleGeometry(r, 32), material(BEAM, true), tip[0], tip[1], T + 1);
+  }
+}
+const closed = pts => [...pts, pts[0]];
+
+/* ---------- flat annotations drawn over the 3D view ---------- */
+let svg = "";
+function project([x, y, z = T]) {
+  const v = new THREE.Vector3(x, y, z).project(camera);
+  return [(v.x + 1) / 2 * stage.clientWidth, (1 - v.y) / 2 * stage.clientHeight];
+}
+const textSize = () => Math.max(12, Math.min(20, stage.clientWidth / 48));
+function text(at, words, color = "#fff", opacity = 1) {
+  const [x, y] = project(at);
+  svg += `<text x="${x}" y="${y}" fill="${color}" opacity="${opacity}" text-anchor="middle"
+    dominant-baseline="middle" font-size="${textSize()}" stroke="#111418" stroke-width="4"
+    paint-order="stroke">${words}</text>`;
+}
+function line(points, color, width = 2, dash = "", opacity = 1) {
+  svg += `<polyline points="${points.map(p => project(p).join()).join(" ")}" fill="none"
+    stroke="${color}" stroke-width="${width}" stroke-dasharray="${dash}" opacity="${opacity}"/>`;
+}
+const dashed = (pts, color = DRAWN, z = T + 1) =>
+  line(closed(pts).map(([x, y]) => [x, y, z]), color, 2.5, "8 6");
+// Dimension from a to b; the label sits `push` mm away from the middle.
+function dimension(a, b, words, push = [0, 0], color = "#fff") {
+  const pa = project(a), pb = project(b);
+  const angle = Math.atan2(pb[1] - pa[1], pb[0] - pa[0]);
+  line([a, b], color, 2);
+  for (const [[x, y], turn] of [[pa, angle], [pb, angle + Math.PI]]) {
+    const wing = s => `${x + 9 * Math.cos(turn + s)},${y + 9 * Math.sin(turn + s)}`;
+    svg += `<polygon points="${x},${y} ${wing(0.45)} ${wing(-0.45)}" fill="${color}"/>`;
+  }
+  text([(a[0] + b[0]) / 2 + push[0], (a[1] + b[1]) / 2 + push[1], a[2] ?? T], words, color);
+}
+
+/* ---------- timing helpers ---------- */
+const clamp = v => Math.min(1, Math.max(0, v));
+const ramp = (t, from, to) => clamp((t - from) / (to - from));
+const ease = v => v * v * (3 - 2 * v);
+const lerp = (a, b, f) => a + (b - a) * f;
+const say = (t, ...steps) => steps;            // [seconds it appears, line]
+
+/* ---------- cutting one piece out of a sheet (parts and holes) ---------- */
+function cutOut(t, drawn, sheet, { cutFrom, cutTo, compensate = false, away = 0 }) {
+  const path = compensate ? offset(drawn, K) : drawn;
+  if (t < cutTo + 0.6) {
+    solid(sheet, WOOD);
+    burn(closed(path), ramp(t, cutFrom, cutTo));
+    return false;
+  }
+  // What stays on the bed: as `away` goes to 1 it sinks back and dims.
+  solid(sheet, WOOD, { holes: [offset(path, K)], z: -160 * away, opacity: 1 - 0.8 * away });
+  return offset(path, -K);                            // what comes loose
+}
+
+function partScene(t, compensate) {
+  const { w, h } = S, drawn = rect(w, h);
+  const sheet = rect(w + 100, h + 60);
+  const away = ease(ramp(t, 9.6, 11.2));
+  const piece = cutOut(t, drawn, sheet, { cutFrom: 3, cutTo: 9, compensate, away });
+  const path = offset(drawn, compensate ? K * ease(ramp(t, 1, 2.5)) : 0);
+  if (compensate && t < 9.6) line(closed(path).map(p => [...p, T + 2]), PATH, 3);
+  if (!piece) { dashed(drawn); text([0, 0], `${compensate ? "You want" : "You draw"} ${mm(w)} × ${mm(h)}`); }
+  else {
+    const lift = 30 * ease(ramp(t, 9.6, 11)), z = T + lift;
+    const gotW = w + (compensate ? 0 : -2 * K), gotH = h + (compensate ? 0 : -2 * K);
+    solid(piece, WOOD, { z: lift });
+    if (t > 11) {
+      const under = -gotH / 2 - K - 7, beside = gotW / 2 + K + 7;   // clear of the part
+      dimension([-gotW / 2, under, z], [gotW / 2, under, z], mm(gotW), [0, -9]);
+      dimension([beside, -gotH / 2, z], [beside, gotH / 2, z], mm(gotH), [22, 0]);
+      dashed(drawn, PATH, z);
+    }
+  }
+}
+
+function holeScene(t) {
+  const d = S.hole, drawn = rect(d, d), sheet = rect(d + 140, d + 60);
+  const slug = cutOut(t, drawn, sheet, { cutFrom: 2, cutTo: 7 });
+  if (!slug) { dashed(drawn); text([0, 0], `${mm(d)} hole`); return; }
+  const away = ease(ramp(t, 7.6, 9.4));
+  if (away < 1) solid(slug, WOOD, { z: -250 * away, opacity: 1 - away });
+  if (t > 9.4) {
+    dashed(drawn, PATH);
+    dimension([-d / 2 - K, 0], [d / 2 + K, 0], mm(d + 2 * K), [0, 12]);
+  }
+}
+
+/* ---------- tab and slot ---------- */
+function joint() {
+  const tab = S.tab, depth = 50, m = Math.max(40, 2 * S.k + 20);
+  const half = tab / 2, wide = half + m, top = (m + depth) / 2;
+  return {
+    tab, m, depth, wide, top,
+    tabPiece: [[-half, -top], [half, -top], [half, -top + depth], [wide, -top + depth],
+               [wide, top], [-wide, top], [-wide, -top + depth], [-half, -top + depth]],
+    slotPiece: [[-wide, -top], [wide, -top], [wide, top], [half, top], [half, top - depth],
+                [-half, top - depth], [-half, top], [-wide, top]],
+  };
+}
+
+function jointScene(t, compensate) {
+  const j = joint(), { tab, depth, wide, top, m } = j;
+  const gapX = wide + 30;
+  const at = [-gapX, gapX];
+  const drawn = [shift(j.tabPiece, at[0], 0), shift(j.slotPiece, at[1], 0)];
+  const paths = drawn.map(p => compensate ? offset(p, K) : p);
+  const sheets = at.map(x => rect(2 * wide + 40, 2 * top + 40, x, 0));
+  const cuts = [[3, 8], [9, 14]];
+  const loose = t >= 16;
+  const got = compensate ? tab : tab - 2 * K, gotSlot = compensate ? tab : tab + 2 * K;
+  const labelY = -top - 38;
+
+  if (!loose) {
+    sheets.forEach((sheet, i) => {
+      solid(sheet, WOOD);
+      burn(closed(paths[i]), ramp(t, ...cuts[i]));
+      dashed(drawn[i]);
+      if (compensate) line(closed(paths[i]).map(p => [...p, T + 2]), PATH, 2);
+    });
+    text([at[0], labelY], `Tab: ${mm(tab)}`);
+    text([at[1], labelY], `Slot: ${mm(tab)}`);
+    return;
+  }
+
+  // Real pieces: the drawn outline after the beam has taken K off every edge.
+  const real = [j.tabPiece, j.slotPiece].map(p => offset(p, compensate ? 0 : -K));
+  const move = ease(ramp(t, 19, 20.5)), push = ease(ramp(t, 21, 22.5));
+  // Tab offsets: apart, then above the slot, then seated on the slot floor.
+  const seatedY = 2 * top - depth - (compensate ? 0 : 2 * K), liftedY = seatedY + depth + 10;
+  const slotY = lerp(0, -(depth + m) / 2, move);
+  const tabX = lerp(at[0], 0, move), slotX = lerp(at[1], 0, move);
+  let tabY = lerp(0, slotY + liftedY, move);
+  tabY = lerp(tabY, slotY + seatedY, push);
+  let wobble = 0;
+  if (t > 25.5 && t < 28) wobble = Math.sin((t - 25.5) * 7) * (compensate ? 0 : 2 * K) * (1 - ramp(t, 27, 28));
+
+  for (const piece of [shift(real[1], slotX, slotY), shift(real[0], tabX + wobble, tabY)]) {
+    solid(piece, WOOD);
+  }
+
+  if (t < 19) {
+    drawn.forEach(d => dashed(d, PATH));
+    text([at[0], labelY], `Tab: ${mm(tab)} → ${mm(got)}`, YELLOW);
+    text([at[1], labelY], `Slot: ${mm(tab)} → ${mm(gotSlot)}`, YELLOW);
+  }
+  if (t > 22.8 && t < 25.5 && !compensate && K > 0) {
+    const y = slotY + top - depth / 2 - K;
+    for (const side of [-1, 1]) {
+      add(new THREE.PlaneGeometry(2 * K, depth), material(BEAM, true, 0.8), side * tab / 2, y, T / 2);
+      text([side * (wide + 45), y], `${mm(2 * K)} gap`, YELLOW);
+      line([[side * (wide + 10), y], [side * (tab / 2 + K), y]], YELLOW, 2);
+    }
+  }
+}
+
+function lineScene(t) {
+  const sheet = rect(300, 130);
+  solid(sheet, WOOD);
+  burn([[-150 + K, 0], [150 - K, 0]], ramp(t, 3, 8));
+  if (t > 8.5 && K > 0) {
+    dimension([168, -K], [168, K], `${mm(2 * K)} gone`, [8, K + 16]);
+  }
+  if (t > 11) {
+    line([[-150, 0, T + 2], [150, 0, T + 2]], "#fff", 2, "3 4");
+    if (K > 0) dimension([-90, 0, T + 1], [-90, K, T + 1], mm(K), [-32, 4], YELLOW);
+  }
+}
+
+function wasteScene(t) {
+  const move = ease(ramp(t, 2, 4));
+  const w = 70, h = 40, y = 25;
+  for (const [x, sign, name] of [[-100, -1, "Cutting a hole"], [100, 1, "Cutting out a part"]]) {
+    const inner = rect(w, h, x, y), outer = rect(150, 110, x, y);
+    solid(outer, sign > 0 ? WASTE : WOOD, { holes: [inner] });
+    solid(inner, sign > 0 ? WOOD : WASTE);
+    dashed(inner, "#fff");
+    line(closed(offset(inner, sign * K * move)).map(p => [...p, T + 2]), PATH, 4);
+    text([x, sign > 0 ? y : y + 40], "keep", "#fff");
+    text([x, sign > 0 ? y + 43 : y], "waste", "#fff");
+    text([x, y - 68], name);
+  }
+  const line_y = -80;
+  dimension([-190, line_y, 0], [190, line_y, 0], "");
+  if (t > 4.5) {
+    for (const [x, value, meaning, color] of [
+      [-100, `−${mm(K)}`, "in = smaller", PATH], [0, "0", "your line", "#fff"],
+      [100, `+${mm(K)}`, "out = bigger", PATH]]) {
+      line([[x, line_y - 7, 0], [x, line_y + 7, 0]], color, 5);
+      text([x, line_y + 18, 0], value, color);
+      text([x, line_y - 19, 0], meaning);
+    }
+  }
+}
+
+/* ---------- chapters: length in seconds, view size in mm, drawing and words ---------- */
+const jointView = () => { const j = joint(); return [4 * j.wide + 150, Math.max(2 * j.top + 130, 270)]; };
+const CHAPTERS = [
+  { name: "What is kerf?", title: () => "What is kerf?", length: 15, view: () => [420, 200], draw: lineScene,
+    words: t => say(t, [0, "A laser is not a knife. It has no sharp edge."],
+      [2, "Its beam has width, and it burns away whatever it touches."],
+      [8.5, "That missing strip is the burn."],
+      [11, `Each side of the line loses ${mm(K)}: half the burn. That is the kerf.`]) },
+  { name: "Parts shrink", title: () => "Parts come out too small", length: 15, view: () => [S.w + 120, S.h + 90],
+    draw: t => partScene(t, false),
+    words: t => say(t, [0, "You draw a rectangle."], [2, "The laser follows the middle of your line."],
+      [9.6, "Now lift the part out."], [11.2, `You wanted ${mm(S.w)} × ${mm(S.h)}. You got ${mm(S.w - 2 * K)} × ${mm(S.h - 2 * K)}.`]) },
+  { name: "Holes grow", title: () => "Holes come out too big", length: 13, view: () => [S.hole + 170, S.hole + 90],
+    draw: holeScene,
+    words: t => say(t, [0, "Cut a hole the same way."], [7.6, "The middle is the waste."],
+      [9.4, `You wanted ${mm(S.hole)}. You got ${mm(S.hole + 2 * K)}.`]) },
+  { name: "Loose joints", title: () => "Why joints are loose", length: 30, view: jointView,
+    draw: t => jointScene(t, false),
+    words: t => say(t, [0, `You draw a ${mm(S.tab)} tab and a ${mm(S.tab)} slot.`],
+      [3, "Cut the tab. Half of the beam eats into it."], [9, "Cut the slot. Half of the beam eats into its walls."],
+      [16, `Each side of the tab lost ${mm(K)}. So did each slot wall.`],
+      [21, "Now push the real parts together."],
+      [23, `Tab ${mm(S.tab - 2 * K)}, slot ${mm(S.tab + 2 * K)}: ${mm(4 * K)} of space.`],
+      [25.5, K > 0 ? "Small tab, big slot: a loose, wobbly joint." : "With no kerf, it would fit."]) },
+  { name: "Fix a part", title: () => "The fix: cut into the waste", length: 15, view: () => [S.w + 120, S.h + 90],
+    draw: t => partScene(t, true),
+    words: t => say(t, [0, `Move the laser's path into the waste by ${mm(K)}.`],
+      [3, "Now cut along the new path."], [11.2, "The burn stayed in the waste. The part is the right size."]) },
+  { name: "Fix the joint", title: () => "The same fix for the joint", length: 29, view: jointView,
+    draw: t => jointScene(t, true),
+    words: t => say(t, [0, "Keep the same drawing. Move both cuts into the waste."],
+      [3, "Cut the tab."], [9, "Cut the slot. Here the waste is inside it."],
+      [16, `The tab is ${mm(S.tab)} and the slot is ${mm(S.tab)}.`], [21, "Push them together."],
+      [23, "A snug fit."]) },
+  { name: "Into the waste", title: () => "The cut always moves into the waste", length: 12, view: () => [430, 250],
+    draw: wasteScene,
+    words: t => say(t, [0, "Find the waste."], [2, "Move the cut into it, by the kerf."],
+      [4.5, "Out is bigger (+). In is smaller (−)."]) },
+];
+
+/* ---------- playback ---------- */
+let chapter = 0, time = 0, playing = true, last = null;
+const buttons = CHAPTERS.map((c, i) => {
+  const b = document.createElement("button");
+  b.textContent = c.name;
+  b.onclick = () => go(i);
+  $("chapters").append(b);
+  return b;
+});
+function go(i) { chapter = i; time = 0; setPlaying(true); }
+function setPlaying(on) { playing = on; $("play").textContent = on ? "Pause" : "Play"; }
+$("play").onclick = () => {
+  if (!playing && chapter === CHAPTERS.length - 1 && time >= CHAPTERS[chapter].length) go(0);
+  else setPlaying(!playing);
+};
+$("scrub").oninput = () => { setPlaying(false); time = $("scrub").value / 1000 * CHAPTERS[chapter].length; };
+
+let tilt = 0.38, turn = 0, drag = null;
+$("view").onclick = () => { tilt = 0.38; turn = 0; };
+stage.onpointerdown = e => { drag = [e.clientX, e.clientY, turn, tilt]; stage.setPointerCapture(e.pointerId); };
+stage.onpointermove = e => {
+  if (!drag) return;
+  turn = Math.max(-0.8, Math.min(0.8, drag[2] - (e.clientX - drag[0]) * 0.005));
+  tilt = Math.max(0, Math.min(1.1, drag[3] + (e.clientY - drag[1]) * 0.005));
+};
+stage.onpointerup = stage.onpointercancel = () => { drag = null; };
+
+function aim([w, h]) {
+  const width = stage.clientWidth, height = stage.clientHeight;
+  renderer.setSize(width, height, false);
+  camera.aspect = width / Math.max(height, 1);
+  const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const distance = Math.max(h / 2 / half, w / 2 / (half * camera.aspect)) * 1.05;
+  camera.position.set(Math.sin(turn) * Math.sin(tilt) * distance,
+                      -Math.cos(turn) * Math.sin(tilt) * distance, Math.cos(tilt) * distance);
+  camera.up.set(0, 1, 0);
+  camera.lookAt(0, 0, 0);
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+}
+
+// Lines build up and stay; the newest one is highlighted.
+function showLines(steps) {
+  const box = $("caption");
+  while (box.children.length < steps.length) box.append(document.createElement("div"));
+  while (box.children.length > steps.length) box.lastChild.remove();
+  const newest = steps.filter(([from]) => time >= from).length - 1;
+  steps.forEach(([, words], i) => {
+    const line = box.children[i], state = i > newest ? "later" : i === newest ? "now" : "";
+    if (line.textContent !== words) line.textContent = words;
+    if (line.className !== state) line.className = state;
+  });
+}
+
+function frame() {
+  const current = CHAPTERS[chapter];
+  for (const mesh of group.children) mesh.geometry.dispose();
+  group.clear();
+  svg = "";
+  aim(current.view());
+  current.draw(time);
+  renderer.render(scene, camera);
+  overlay.innerHTML = svg;
+  const title = current.title();
+  showLines(current.words(time));
+  if ($("heading").textContent !== title) $("heading").textContent = title;
+  $("scrub").value = time / current.length * 1000;
+  buttons.forEach((b, i) => b.setAttribute("aria-current", i === chapter));
+}
+
+function tick(now) {
+  if (playing && last !== null) {
+    time += Math.min((now - last) / 1000, 0.1) * +$("speed").value;
+    if (time >= CHAPTERS[chapter].length) {
+      if (chapter < CHAPTERS.length - 1) { chapter++; time = 0; }
+      else { time = CHAPTERS[chapter].length; setPlaying(false); }
+    }
+  }
+  last = now;
+  frame();
+  requestAnimationFrame(tick);
+}
+/* ---------- links: every setting can be given in the address ---------- */
+// ?kerf=5&width=150&height=80&hole=60&tab=40&chapter=joints&speed=2&t=12&play=0&panel=0
+const SLUGS = ["kerf", "parts", "holes", "joints", "fix-part", "fix-joint", "waste"];
+const NAMES = { k: "kerf", w: "width", h: "height", hole: "hole", tab: "tab" };
+const query = new URLSearchParams(location.search);
+const number = name => {
+  const v = query.get(name);
+  return v !== null && v.trim() !== "" && Number.isFinite(+v) ? +v : null;
+};
+for (const f of FIELDS) { const v = number(NAMES[f.key]); if (v !== null) f.set(v); }
+if (SLUGS.includes(query.get("chapter"))) chapter = SLUGS.indexOf(query.get("chapter"));
+if (number("t") !== null) time = Math.min(CHAPTERS[chapter].length, Math.max(0, number("t")));
+if (["0.5", "2", "4"].includes(query.get("speed"))) $("speed").value = query.get("speed");
+if (query.get("play") === "0") setPlaying(false);
+document.body.classList.toggle("bare", query.get("panel") === "0");
+
+// Only what differs from the defaults goes into the link, so it stays short.
+function link() {
+  const out = new URLSearchParams();
+  for (const f of FIELDS) if (S[f.key] !== f.value) out.set(NAMES[f.key], S[f.key]);
+  if (chapter) out.set("chapter", SLUGS[chapter]);
+  if ($("speed").value !== "1") out.set("speed", $("speed").value);
+  if (!playing) { out.set("play", "0"); out.set("t", +time.toFixed(1)); }
+  if (document.body.classList.contains("bare")) out.set("panel", "0");
+  const url = new URL(location.href);
+  url.search = out.toString();
+  url.hash = "";
+  return url.href;
+}
+setInterval(() => {                       // keep the address bar shareable
+  const url = link();
+  if (url !== location.href) try { history.replaceState(null, "", url); } catch {}
+}, 500);
+$("share").onclick = async () => {
+  const url = link();
+  try {
+    await navigator.clipboard.writeText(url);
+    $("copied").textContent = location.protocol === "file:"
+      ? "Copied. This link only works on this computer until the page is published."
+      : "Link copied.";
+  } catch {
+    $("copied").textContent = url;        // clipboard blocked: show it to copy by hand
+  }
+};
+
+window.kerf = { seek(i, t) { chapter = i; time = t; setPlaying(false); frame(); },
+                set(key, v) { FIELDS.find(f => f.key === key).set(v); frame(); } };
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

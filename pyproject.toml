@@ -1,0 +1,9 @@
+[project]
+name = "kerf-explainer"
+version = "1.0.0"
+description = "Laser kerf explained, interactively"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "manim>=0.19.1",
+]

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kerf, explained simply</title>
+<style>
+  body { margin: 0; background: #111418; color: #f2f2f2; font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
+  video { width: 100%; border: 1px solid #333; border-radius: 8px; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  button { background: #1e3a5f; color: #fff; border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; }
+  button:hover, button:focus-visible { background: #2b5288; }
+  a { color: #00b4d8; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Kerf, explained simply</h1>
+  <p>A laser burns away a strip of material as it cuts. The sizes here are hugely exaggerated so that you can see it.</p>
+  <p><strong>The cut always moves into the waste.</strong> Out is bigger (+), in is smaller (&minus;).</p>
+  <video id="video" src="kerf.mp4" controls playsinline preload="metadata"></video>
+  <nav id="chapters" aria-label="Chapters"></nav>
+  <p><a href="index.html">Try the interactive version</a>, where you can set the kerf and sizes.</p>
+  <p>Made with <a href="https://www.manim.community">Manim</a> by emeyedeejay.</p>
+</main>
+<script src="chapters.js"></script>
+<script>
+  const video = document.getElementById("video");
+  for (const chapter of CHAPTERS) {
+    const button = document.createElement("button");
+    button.textContent = chapter.title;
+    button.onclick = () => { video.currentTime = chapter.start; video.play(); };
+    document.getElementById("chapters").append(button);
+  }
+</script>
+</body>
+</html>
